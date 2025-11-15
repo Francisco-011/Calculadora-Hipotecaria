@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Hipotecaria Inteligente - Análisis Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .summary-card {
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: white;
+        }
+        .info-card {
+            background: linear-gradient(135deg, #3B82F6, #2563EB);
+            color: white;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #10B981;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        input[type="text"], input[type="number"] {
+            text-align: left;
+        }
+        .tooltip {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            cursor: help;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 50;
+            bottom: 130%;
+            left: 50%;
+            margin-left: -125px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.8rem;
+            line-height: 1.3;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        .tooltip-icon {
+            margin-left: 6px;
+            width: 16px;
+            height: 16px;
+            color: #9CA3AF;
+        }
+        .interactive-input {
+            width: 100%;
+            padding: 4px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: right;
+            background-color: #f0fdf4;
+        }
+        .interactive-input:focus {
+            outline: 2px solid #2563EB;
+            background-color: white;
+        }
+        .error-input {
+            border: 2px solid #ef4444 !important;
+            background-color: #fee2e2 !important;
+        }
+        .tab-button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .tab-button.active {
+            background-color: #3B82F6;
+            color: white;
+        }
+        .scenario-card {
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .scenario-card.selected {
+            border-color: #3B82F6;
+            background-color: #EBF5FF;
+        }
+        .isr-guide {
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            color: white;
+        }
+        .alert-insufficient {
+            background-color: #FEF2F2;
+            border: 2px solid #EF4444;
+            color: #991B1B;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Calculadora Hipotecaria Inteligente</h1>
+            <p class="text-lg text-gray-600 mt-2">Análisis completo: desde el enganche hasta beneficios fiscales</p>
+        </header>
+
+        <!-- Tabs de navegación -->
+        <div class="flex justify-center mb-8 space-x-4">
+            <button class="tab-button active" data-tab="principal">Calculadora Principal</button>
+            <button class="tab-button" data-tab="comparador">Comparador de Escenarios</button>
+            <button class="tab-button" data-tab="rentavscompra">Renta vs Compra</button>
+        </div>
+
+        <!-- Tab Principal -->
+        <div id="tab-principal" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                <!-- Columna de Controles -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg self-start">
+                    
+                    <!-- Datos del solicitante -->
+                    <h2 class="text-2xl font-bold mb-4 flex items-center">
+                        <span class="bg-blue-600 text-white rounded-full h-8 w-8 text-lg flex items-center justify-center mr-3">1</span>
+                        Datos del Solicitante
+                    </h2>
+                    <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                        <div>
+                            <label for="edadSolicitante" class="block text-sm font-medium text-gray-700">
+                                Edad del Solicitante
+                                <span class="tooltip">
+                                    <svg class="tooltip-icon inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="tooltiptext">La edad determina el plazo máximo del crédito. Infonavit hombres: edad + plazo ≤ 70 años. Infonavit mujeres: edad + plazo ≤ 75 años. Bancos: edad + plazo ≤ 75 años.</span>
+                                </span>
+                            </label>
+                            <input type="number" id="edadSolicitante" value="35" min="18" max="64" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                        </div>
+                        <div>
+                            <label for="generoSolicitante" class="block text-sm font-medium text-gray-700">Género del Solicitante</label>
+                            <select id="generoSolicitante" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                                <option value="hombre">Hombre</option>
+                                <option value="mujer">Mujer</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ingresoMensual" class="block text-sm font-medium text-gray-700">
+                                Ingreso Mensual Neto (Después de Impuestos)
+                                <span class="tooltip">
+                                    <svg class="tooltip-icon inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="tooltiptext">Coloca aquí el dinero que recibes en tu cuenta bancaria cada mes, después de descuentos de ISR, IMSS, etc. El objetivo es calcular el impacto de la hipoteca sobre el dinero que realmente tienes disponible.</span>
+                                </span>
+                            </label>
+                            <input type="text" id="ingresoMensual" value="50,000" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                        </div>
+                        <div>
+                            <label for="otrosIngresos" class="block text-sm font-medium text-gray-700">Otros Ingresos Mensuales</label>
+                            <input type="text" id="otrosIngresos" value="0" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                        </div>
+                        <div>
+                            <label for="gastosMensuales" class="block text-sm font-medium text-gray-700">Gastos Mensuales Recurrentes</label>
+                            <input type="text" id="gastosMensuales" value="25,000" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                        </div>
+                    </div>
+
+                    <!-- Inversión Inicial -->
+                    <h2 class="text-2xl font-bold mb-4 mt-8 flex items-center">
+                        <span class="bg-blue-600 text-white rounded-full h-8 w-8 text-lg flex items-center justify-center mr-3">2</span>
+                        Inversión Inicial
+                    </h2>
+                    <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                        <div>
+                            <label for="valorPropiedad" class="block text-sm font-medium text-gray-700">Valor de la Propiedad</label>
+                            <input type="text" id="valorPropiedad" value="1,400,000" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                            <span class="text-xs text-red-600 hidden error-msg">El valor debe ser mayor a 0</span>
+                        </div>
+                        <div>
+                            <label for="recursosPropios" class="block text-sm font-medium text-gray-700">Enganche / Recursos Propios</label>
+                            <input type="text" id="recursosPropios" value="600,000" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                            <span class="text-xs text-red-600 hidden error-msg">El enganche debe ser al menos 10% del valor</span>
+                        </div>
+                        <div>
+                            <label for="saldoSubcuenta" class="block text-sm font-medium text-gray-700">
+                                Saldo de Subcuenta de Vivienda (Infonavit)
+                                <span class="tooltip">
+                                    <svg class="tooltip-icon inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="tooltiptext">Tu saldo acumulado en Infonavit que se suma a tus recursos propios para el enganche.</span>
+                                </span>
+                            </label>
+                            <input type="text" id="saldoSubcuenta" value="0" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                        </div>
+                        <div>
+                            <label for="gastosNotariales" class="block text-sm font-medium text-gray-700">
+                                Gastos de Escrituración y Notariales
+                                <span class="tooltip">
+                                    <svg class="tooltip-icon inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="tooltiptext">En México representan entre 4% y 8% del valor de la propiedad. Incluye ISAI, honorarios notariales y derechos de registro.</span>
+                                </span>
+                            </label>
+                            <input type="text" id="gastosNotariales" value="100,000" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                        </div>
+                        <div>
+                            <label for="avaluo" class="block text-sm font-medium text-gray-700">
+                                Costo de Avalúo
+                                <span class="tooltip">
+                                    <svg class="tooltip-icon inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="tooltiptext">El avalúo es requerido por el banco o Infonavit para determinar el valor real de la propiedad. Típicamente cuesta entre $3,000 y $8,000 pesos.</span>
+                                </span>
+                            </label>
+                            <input type="text" id="avaluo" value="5,000" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                        </div>
+                        
+                        <!-- Alerta de Fondos Insuficientes (más visible) -->
+                        <div id="alertaFondosInsuficientes" class="hidden alert-insufficient p-4 rounded-lg">
+                            <h5 class="font-bold text-lg mb-2">⚠️ FONDOS INSUFICIENTES</h5>
+                            <p class="text-sm">Te faltan <span id="montoFaltante" class="font-bold text-lg"></span> para completar la compra.</p>
+                            <p class="text-xs mt-2">Considera: reducir el valor de la propiedad, ahorrar más o buscar financiamiento adicional.</p>
+                        </div>
+                        
+                        <!-- Validación de recursos disponibles -->
+                        <div id="validacionRecursos" class="hidden mt-4 p-3 rounded-lg">
+                            <h5 class="font-semibold text-sm mb-2">📋 Desglose de Inversión Inicial:</h5>
+                            <div class="space-y-1 text-sm">
+                                <div class="flex justify-between">
+                                    <span>Precio de la Vivienda:</span>
+                                    <span id="resumenPrecioVivienda">$0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>(-) Monto del Crédito:</span>
+                                    <span id="resumenMontoCredito2">$0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>(+) Gastos de Escrituración:</span>
+                                    <span id="resumenGastos">$0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>(+) Avalúo:</span>
+                                    <span id="resumenAvaluo">$0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>(+) Comisión por Apertura:</span>
+                                    <span id="resumenComision">$0</span>
+                                </div>
+                                <div class="flex justify-between font-bold border-t pt-1">
+                                    <span>(=) Total Recursos Propios Requeridos:</span>
+                                    <span id="totalNecesarioInicial">$0</span>
+                                </div>
+                                <div class="flex justify-between text-green-600">
+                                    <span>Recursos Disponibles (incluye SSV):</span>
+                                    <span id="recursosDisponibles">$0</span>
+                                </div>
+                            </div>
+                            <div id="mensajeRecursos" class="mt-2 text-xs"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tipo de Financiamiento -->
+                    <h2 class="text-2xl font-bold mb-4 mt-8 flex items-center">
+                        <span class="bg-blue-600 text-white rounded-full h-8 w-8 text-lg flex items-center justify-center mr-3">3</span>
+                        Tipo de Financiamiento
+                    </h2>
+                    <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Crédito Principal</label>
+                            <select id="tipoCredito" class="w-full border-gray-300 rounded-lg shadow-sm p-3">
+                                <option value="infonavit">Infonavit</option>
+                                <option value="bancario">Bancario</option>
+                                <option value="cofinavit">Cofinavit (Infonavit + Banco)</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Campos para crédito principal -->
+                        <div id="creditoPrincipal">
+                            <h4 class="font-semibold text-gray-700 mb-2">Crédito Principal</h4>
+                            <div>
+                                <label for="montoCredito" class="block text-sm font-medium text-gray-700">Monto del Crédito</label>
+                                <input type="text" id="montoCredito" value="800,000" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                            </div>
+                            <div>
+                                <label for="tasaInteres" class="block text-sm font-medium text-gray-700">Tasa de Interés Anual (%)</label>
+                                <input type="text" id="tasaInteres" value="10.45" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                            </div>
+                            <div id="comisionAperturaDiv">
+                                <label for="comisionApertura" class="block text-sm font-medium text-gray-700">
+                                    Comisión por Apertura (%)
+                                    <span class="text-xs text-gray-500">(Solo aplica en bancos, 0% para Infonavit)</span>
+                                </label>
+                                <input type="text" id="comisionApertura" value="0" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                            </div>
+                            <div id="retencionNominaDiv">
+                                <label for="retencionNomina" class="block text-sm font-medium text-gray-700">
+                                    Retención Mensual de Nómina
+                                    <span class="tooltip">
+                                        <svg class="tooltip-icon inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        <span class="tooltiptext">Es el monto que Infonavit te descuenta cada mes por nómina. Lo encuentras en tu estado de cuenta de Infonavit o tu recibo de nómina.</span>
+                                    </span>
+                                </label>
+                                <input type="text" id="retencionNomina" value="7,652.08" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                            </div>
+                            <div id="aportacionPatronalDiv">
+                                <label for="aportacionPatronal" class="block text-sm font-medium text-gray-700">Aportación Patronal Mensual</label>
+                                <input type="text" id="aportacionPatronal" value="1,239.59" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                            </div>
+                        </div>
+                        
+                        <!-- Opción de financiamiento adicional -->
+                        <div class="border-t pt-4">
+                            <label class="flex items-center">
+                                <input type="checkbox" id="habilitarSegundoCredito" class="mr-2">
+                                <span class="text-sm font-medium">Agregar segundo financiamiento</span>
+                            </label>
+                        </div>
+                        
+                        <div id="segundoCredito" class="hidden space-y-2 p-3 bg-blue-50 rounded-lg">
+                            <h4 class="font-semibold text-gray-700">Segundo Crédito</h4>
+                            <div>
+                                <label for="montoCredito2" class="block text-xs font-medium text-gray-700">Monto</label>
+                                <input type="text" id="montoCredito2" value="0" class="block w-full bg-white border-gray-300 rounded-lg shadow-sm p-2">
+                            </div>
+                            <div>
+                                <label for="tasaInteres2" class="block text-xs font-medium text-gray-700">Tasa Anual (%)</label>
+                                <input type="text" id="tasaInteres2" value="12" class="block w-full bg-white border-gray-300 rounded-lg shadow-sm p-2">
+                            </div>
+                            <div>
+                                <label for="plazoCredito2" class="block text-xs font-medium text-gray-700">Plazo (años)</label>
+                                <input type="number" id="plazoCredito2" value="5" class="block w-full bg-white border-gray-300 rounded-lg shadow-sm p-2">
+                            </div>
+                        </div>
+                        
+                        <!-- Total de Seguros -->
+                        <div class="border-t pt-4 mt-4">
+                            <h4 class="font-semibold text-gray-700 mb-2">Seguros Mensuales (FPP)
+                                <span class="tooltip">
+                                    <svg class="tooltip-icon inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="tooltiptext">FPP (Fondo de Protección de Pagos) incluye seguros de vida, daños y desempleo. Lo encuentras en tu estado de cuenta de Infonavit.</span>
+                                </span>
+                            </h4>
+                            <div>
+                                <label class="text-xs text-gray-600">Total FPP Mensual</label>
+                                <input type="text" id="totalFPP" value="148.54" class="w-full text-sm border-gray-300 rounded p-2 bg-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estrategia de Pagos -->
+                    <h2 class="text-2xl font-bold mt-8 mb-4 flex items-center">
+                        <span class="bg-blue-600 text-white rounded-full h-8 w-8 text-lg flex items-center justify-center mr-3">4</span>
+                        Estrategia de Pagos
+                    </h2>
+                    <div class="p-4 border rounded-lg bg-gray-50">
+                        <div class="flex flex-col space-y-2 mb-4">
+                            <label class="flex items-center"><input type="radio" name="strategy" value="original" class="mr-2">Simular mi Crédito Original</label>
+                            <label class="flex items-center"><input type="radio" name="strategy" value="aporte" checked class="mr-2">Definir Aportación Mensual</label>
+                            <label class="flex items-center"><input type="radio" name="strategy" value="plazo" class="mr-2">Definir Plazo Objetivo</label>
+                        </div>
+                        
+                        <div id="original-strategy" class="hidden space-y-2">
+                            <label for="plazoOriginal" class="block text-sm font-medium text-gray-700">Plazo Original del Crédito (Años)</label>
+                            <input type="number" id="plazoOriginal" value="16.5" class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm p-3">
+                            <p class="text-xs text-gray-500">*La tabla mostrará tu plan de pagos base. Podrás añadir aportaciones extra interactivamente.</p>
+                        </div>
+
+                        <div id="aporte-strategy" class="space-y-4">
+                            <div>
+                                <label for="aportacionFija" class="block text-sm font-medium text-gray-700">Aportación Mensual Fija a Capital</label>
+                                <input type="text" id="aportacionFija" value="8,000" placeholder="Ej: 8,000" class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm p-3">
+                            </div>
+                        </div>
+
+                        <div id="plazo-strategy" class="hidden space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">¿En cuánto tiempo quieres liquidar?</label>
+                                <div class="flex items-center space-x-2 mt-1">
+                                    <input type="number" id="plazoAnios" placeholder="Años" class="w-1/2 border-gray-300 rounded-lg shadow-sm p-3">
+                                    <input type="number" id="plazoMeses" placeholder="Meses" class="w-1/2 border-gray-300 rounded-lg shadow-sm p-3">
+                                </div>
+                            </div>
+                        </div>
+                        <hr class="my-4">
+                        <div id="aportacionesVariablesCont" class="space-y-2">
+                            <label class="block text-sm font-medium text-gray-700">Aportaciones Adicionales (Únicas)</label>
+                            <p class="text-xs text-gray-500 mb-2">Se sumarán a tu aportación mensual en el mes que indiques.</p>
+                        </div>
+                        <button id="addVariableBtn" class="text-sm text-blue-600 hover:text-blue-800 font-semibold">+ Añadir aportación única</button>
+                    </div>
+
+                    <!-- Resumen de Capacidad Financiera -->
+                    <div class="mt-6 p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
+                        <h3 class="font-bold text-gray-800 mb-2">💰 Tu Capacidad Financiera Mensual</h3>
+                        <div class="space-y-1 text-sm">
+                            <div class="flex justify-between">
+                                <span>Ingresos Totales:</span>
+                                <span id="resumenIngresosTotales" class="font-semibold">$0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>(-) Gastos Recurrentes:</span>
+                                <span id="resumenGastosMensuales" class="font-semibold text-red-600">$0</span>
+                            </div>
+                            <div class="flex justify-between border-t pt-1">
+                                <span>Disponible:</span>
+                                <span id="disponibleMensual" class="font-bold text-green-600">$0</span>
+                            </div>
+                            <div class="flex justify-between mt-2">
+                                <span>Pago Hipoteca Estimado:</span>
+                                <span id="pagoHipotecaEstimado" class="font-semibold text-blue-600">$0</span>
+                            </div>
+                            <div class="flex justify-between border-t pt-1">
+                                <span>Restante después de Hipoteca:</span>
+                                <span id="restanteDespuesHipoteca" class="font-bold">$0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-gray-700">
+                        <p><strong class="font-semibold text-blue-800">Nota sobre el cálculo:</strong> El "Pago Hipoteca Estimado" es una estimación <strong>conservadora</strong>. En la realidad, el impacto en tu sueldo neto suele ser un poco menor, ya que los intereses de tu crédito pueden ayudarte a pagar menos impuestos (ISR). Por lo tanto, el 'Restante' que se muestra es una cifra estimda; en la práctica, es probable que te quede un poco más de dinero.</p>
+                    </div>
+                    
+                    <button id="simularBtn" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition-all duration-300 mt-8 text-lg shadow-md">
+                        Calcular Proyección Financiera
+                    </button>
+                    
+                    <button id="guardarEscenarioBtn" class="w-full bg-purple-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-purple-700 transition-all duration-300 mt-2 text-sm shadow-md">
+                        Guardar Este Escenario
+                    </button>
+                </div>
+
+                <!-- Columna de Resultados -->
+                <div class="lg:col-span-3">
+                    <div id="resultados" class="hidden space-y-8">
+                        
+                        <!-- CAT Display -->
+                        <div class="bg-yellow-500 text-white p-4 rounded-2xl shadow-xl">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-lg font-bold">CAT (Costo Anual Total)</h3>
+                                    <p class="text-sm opacity-90">Sin IVA, para fines informativos y de comparación</p>
+                                </div>
+                                <div class="text-3xl font-bold" id="catDisplay">0.00%</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Estado de Cuenta Reorganizado -->
+                        <div class="info-card p-6 rounded-2xl shadow-xl">
+                            <h2 class="text-2xl font-bold mb-4">Estado de Cuenta Final (Proyección)</h2>
+                            <div class="space-y-4 text-left text-sm">
+                                <!-- A. VALOR DE LA CASA MÁS GASTOS -->
+                                <div>
+                                    <h3 class="font-bold mb-1 text-base">A. VALOR DE LA CASA MÁS GASTOS</h3>
+                                    <div class="flex justify-between items-center">
+                                        <span class="opacity-80">Casa</span>
+                                        <span id="estadoCasa" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="opacity-80">Escrituras</span>
+                                        <span id="estadoEscrituras" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="opacity-80">Avalúo</span>
+                                        <span id="estadoAvaluo" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="opacity-80">Comisión Apertura</span>
+                                        <span id="estadoComision" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center border-t border-white/30 pt-1 mt-1">
+                                        <span class="font-bold">Total (A)</span>
+                                        <span id="estadoTotalA" class="text-lg font-bold"></span>
+                                    </div>
+                                </div>
+
+                                <hr class="border-white/20">
+
+                                <!-- B. RECURSOS DISPONIBLES -->
+                                <div>
+                                    <h3 class="font-bold mb-1 text-base">B. RECURSOS DISPONIBLES</h3>
+                                    <div class="flex justify-between items-center">
+                                        <span class="opacity-80">Recursos propios</span>
+                                        <span id="estadoRecursosPropios" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="opacity-80">Subcuenta Infonavit</span>
+                                        <span id="estadoSubcuenta" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="opacity-80">Crédito</span>
+                                        <span id="estadoCreditoEnB" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center border-t border-white/30 pt-1 mt-1">
+                                        <span class="font-bold">Total (B)</span>
+                                        <span id="estadoTotalB" class="text-lg font-bold"></span>
+                                    </div>
+                                </div>
+
+                                <hr class="border-white/20">
+
+                                <!-- C. CRÉDITO -->
+                                <div>
+                                    <h3 class="font-bold mb-1 text-base">C. CRÉDITO</h3>
+                                    <div class="flex justify-between items-center">
+                                        <span class="opacity-80">Crédito Principal</span>
+                                        <span id="estadoCreditoPrincipal" class="font-semibold"></span>
+                                    </div>
+                                    <div id="estadoCredito2Row" class="flex justify-between items-center hidden">
+                                        <span class="opacity-80">Crédito Secundario</span>
+                                        <span id="estadoCreditoSecundario" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-red-300">
+                                        <span class="opacity-80">(+) Intereses 
+                                            <span id="labelAportaciones"></span>
+                                        </span>
+                                        <span id="estadoIntereses" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-red-300">
+                                        <span class="opacity-80">(+) Seguros y Comisiones</span>
+                                        <span id="estadoSeguros" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-green-300">
+                                        <span class="opacity-80">(-) Apoyo Patrón</span>
+                                        <span id="estadoApoyoPatron" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center border-t border-white/30 pt-1 mt-1">
+                                        <span class="font-bold">Total Costo del Crédito (C)</span>
+                                        <span id="estadoTotalC" class="text-lg font-bold"></span>
+                                    </div>
+                                    <p class="text-xs opacity-70 mt-1 italic">*Total C = Intereses + Seguros - Apoyo Patrón (el crédito otorgado no se cuenta como costo, ya que es dinero que te prestaron)</p>
+                                </div>
+
+                                <hr class="border-white/20">
+
+                                <!-- D. TOTAL INVERTIDO -->
+                                <div class="bg-white/20 rounded-lg p-3">
+                                    <div class="flex justify-between items-center text-lg">
+                                        <span class="font-bold">TOTAL INVERTIDO (B + C)</span>
+                                        <span id="estadoTotalInvertido" class="text-xl font-bold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-green-300 mt-2">
+                                        <span>(-) Recuperación de Impuestos</span>
+                                        <span id="estadoRecuperacionISR" class="font-semibold"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-xl border-t border-white/30 pt-2 mt-2">
+                                        <span class="font-bold">TOTAL INVERTIDO NETO</span>
+                                        <span id="estadoTotalNeto" class="text-2xl font-bold text-yellow-300"></span>
+                                    </div>
+                                    <p class="text-xs opacity-70 mt-2 italic">*Este total solo aplica si decides abonar tu recuperación de impuestos al crédito</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="summary-card p-6 rounded-2xl shadow-xl">
+                            <h2 class="text-2xl font-bold mb-4">Impacto de tus Aportaciones a Capital</h2>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                                <div>
+                                    <p class="text-sm opacity-80">Nuevo Plazo</p>
+                                    <p id="nuevoPlazo" class="text-2xl font-bold"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm opacity-80">Tiempo Ahorrado</p>
+                                    <p id="tiempoAhorrado" class="text-2xl font-bold"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm opacity-80">Intereses Pagados</p>
+                                    <p id="interesPagado" class="text-2xl font-bold"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm opacity-80">¡Ahorro en Intereses!</p>
+                                    <p id="interesAhorrado" class="text-2xl font-bold"></p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Guía ISR -->
+                        <div class="isr-guide p-6 rounded-2xl shadow-xl">
+                            <h2 class="text-2xl font-bold mb-4">📚 Guía: ¿Cuál es tu tasa ISR?</h2>
+                            <p class="mb-3">Tu tasa ISR depende de tus ingresos anuales. Suma tu sueldo mensual × 12 + aguinaldo + bonos:</p>
+                            <div class="bg-white/10 rounded-lg p-3 text-sm space-y-1">
+                                <div>🟢 <strong>Ganas menos de $93,000/año:</strong> Tu tasa es 1.92%</div>
+                                <div>🟡 <strong>Entre $93k - $1.38M/año:</strong> Tasas del 6.4% al 23.52%</div>
+                                <div>🔵 <strong>Entre $1.38M - $4.14M/año:</strong> Tasas del 30% al 34%</div>
+                                <div>🔴 <strong>Más de $4.14M/año:</strong> Tu tasa es 35%</div>
+                            </div>
+                            <p class="mt-3 text-xs">💡 <strong>Ejemplo:</strong> Si ganas $50,000/mes, tu ingreso anual aproximado es $650,000 (con aguinaldo), tu tasa ISR sería del 23.52% aproximadamente.</p>
+                        </div>
+                        
+                        <!-- Sección de Deducción Fiscal -->
+                        <div class="bg-purple-600 text-white p-6 rounded-2xl shadow-xl">
+                            <h2 class="text-2xl font-bold mb-4">💰 Beneficio Fiscal - Deducción de Intereses</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div class="bg-white/10 rounded-lg p-4">
+                                    <label class="block text-sm opacity-90 mb-2">Tu tasa de ISR estimada (%)</label>
+                                    <select id="tasaISR" class="w-full p-2 rounded text-gray-800">
+                                        <option value="0">No aplico deducción</option>
+                                        <option value="1.92">1.92% (Hasta $7,735/mes)</option>
+                                        <option value="6.40">6.40% ($7,735 - $65,651/mes)</option>
+                                        <option value="10.88">10.88% ($65,651 - $115,375/mes)</option>
+                                        <option value="16.00">16.00% ($115,375 - $134,119/mes)</option>
+                                        <option value="17.92">17.92% ($134,119 - $160,577/mes)</option>
+                                        <option value="21.36">21.36% ($160,577 - $323,862/mes)</option>
+                                        <option value="23.52">23.52% ($323,862 - $510,451/mes)</option>
+                                        <option value="30.00" selected>30.00% ($510,451 - $974,243/mes)</option>
+                                        <option value="32.00">32.00% ($974,243 - $1,299,380/mes)</option>
+                                        <option value="34.00">34.00% ($1,299,380 - $3,898,140/mes)</option>
+                                        <option value="35.00">35.00% (Más de $3,898,140/mes)</option>
+                                    </select>
+                                </div>
+                                <div class="bg-white/10 rounded-lg p-4">
+                                    <label class="block text-sm opacity-90 mb-2">Inflación anual estimada (%)</label>
+                                    <input type="text" id="inflacionAnual" value="4.5" class="w-full p-2 rounded text-gray-800">
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                                <div>
+                                    <p class="text-sm opacity-80">Intereses Nominales</p>
+                                    <p id="interesesNominales" class="text-xl font-bold"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm opacity-80">Intereses Reales Deducibles</p>
+                                    <p id="interesesReales" class="text-xl font-bold"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm opacity-80">Recuperación Fiscal Total</p>
+                                    <p id="recuperacionFiscal" class="text-xl font-bold text-green-300"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm opacity-80">Recuperación Anual Promedio</p>
+                                    <p id="recuperacionAnual" class="text-xl font-bold text-green-300"></p>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4 p-3 bg-white/10 rounded-lg">
+                                <p class="text-sm"><strong>💡 Tip:</strong> Esta recuperación la puedes usar para hacer aportaciones adicionales cada año. Si abonas tu devolución de impuestos al capital, podrías reducir tu plazo en <span id="plazoReducido" class="font-bold"></span> meses adicionales.</p>
+                            </div>
+                            
+                            <div class="mt-3 text-xs opacity-70">
+                                <p>* Los intereses reales son los intereses nominales menos la inflación. Solo son deducibles hasta $158,469 pesos anuales.</p>
+                                <p>* Cálculo estimado. Consulta a tu contador para un cálculo preciso según tu situación fiscal.</p>
+                            </div>
+                        </div>
+
+                        <!-- Gráficos -->
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h3 class="text-2xl font-bold mb-4">📊 Distribución de Costos</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h4 class="text-center text-lg font-semibold mb-2">Composición del Costo Total</h4>
+                                    <canvas id="costosChart"></canvas>
+                                </div>
+                                <div>
+                                    <h4 class="text-center text-lg font-semibold mb-2">Progreso de Amortización</h4>
+                                    <canvas id="amortizacionChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+
+
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-2xl font-bold">Tu Nuevo Plan de Pagos (Interactivo)</h3>
+                                <button id="exportExcelBtn" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition-all">
+                                    📥 Descargar Todo en Excel
+                                </button>
+                            </div>
+                            
+                            <!-- Totales dinámicos -->
+                            <div class="grid grid-cols-6 gap-2 mb-4 p-3 bg-gray-100 rounded text-sm font-bold">
+                                <div class="text-center">
+                                    <p class="text-xs text-gray-600">Total Pagos</p>
+                                    <p id="totalPagos" class="text-gray-800">$0</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-xs text-gray-600">Total Patrón</p>
+                                    <p id="totalPatron" class="text-gray-800">$0</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-xs text-gray-600">Total Extra</p>
+                                    <p id="totalExtra" class="text-gray-800">$0</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-xs text-gray-600">Total Interés</p>
+                                    <p id="totalInteres" class="text-red-600">$0</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-xs text-gray-600">Total FPP</p>
+                                    <p id="totalFPPSum" class="text-orange-600">$0</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-xs text-gray-600">Gran Total</p>
+                                    <p id="granTotal" class="text-blue-600">$0</p>
+                                </div>
+                            </div>
+                            
+                            <div class="overflow-auto max-h-[600px] pr-2">
+                                <table class="min-w-full divide-y divide-gray-200" id="tablaAmortizacionCompleta">
+                                    <thead class="bg-gray-100 sticky top-0 z-10">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Mes</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Saldo Inicial</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Pago (Nómina)</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Aport. Patrón</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Aport. Extra</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Interés</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">FPP</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Amortización</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Saldo Final</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaAmortizacion" class="bg-white divide-y divide-gray-200">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="loader" class="hidden w-full h-full flex-col items-center justify-center">
+                        <div class="loader"></div>
+                        <p class="text-center text-gray-600 mt-2">Calculando, por favor espera...</p>
+                    </div>
+                    <div id="placeholder" class="bg-white p-8 rounded-2xl shadow-lg text-center h-full flex flex-col justify-center items-center">
+                        <svg class="w-16 h-16 text-blue-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        <h3 class="text-xl font-semibold text-gray-700">Tu panorama financiero completo aparecerá aquí</h3>
+                        <p class="text-gray-500 mt-2">Completa los 4 pasos de la izquierda y presiona el botón para iniciar.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Comparador de Escenarios -->
+        <div id="tab-comparador" class="tab-content hidden">
+            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                <h2 class="text-2xl font-bold mb-6">Comparador de Escenarios</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="scenariosContainer">
+                    <!-- Los escenarios guardados aparecerán aquí -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Renta vs Compra Mejorado -->
+        <div id="tab-rentavscompra" class="tab-content hidden">
+            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                <h2 class="text-2xl font-bold mb-6">Análisis: Renta vs Compra</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="border rounded-lg p-6 bg-gray-50">
+                        <h3 class="text-xl font-semibold mb-4">Escenario: Rentar</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Renta Mensual Actual</label>
+                                <input type="text" id="rentaMensual" value="15,000" class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm p-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Incremento Anual de Renta (%)</label>
+                                <input type="text" id="incrementoRenta" value="5" class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm p-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Años a Comparar</label>
+                                <input type="number" id="anosComparacion" value="10" class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm p-2">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="border rounded-lg p-6 bg-gray-50">
+                        <h3 class="text-xl font-semibold mb-4">Selecciona Escenario a Comparar</h3>
+                        <select id="escenarioComparacion" class="w-full border-gray-300 rounded-lg shadow-sm p-2 mb-4">
+                            <option value="actual">Escenario Actual</option>
+                        </select>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span>Total Renta Acumulada:</span>
+                                <span id="totalRentaAcumulada" class="font-bold">$0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Inversión Total en Compra:</span>
+                                <span id="costoTotalCompra" class="font-bold">$0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Inversión con Beneficio Fiscal:</span>
+                                <span id="costoConISRCompra" class="font-bold">$0</span>
+                            </div>
+                            <div class="flex justify-between border-t pt-2">
+                                <span class="font-semibold">Diferencia (Renta - Compra):</span>
+                                <span id="diferenciaRentaCompra" class="font-bold text-lg">$0</span>
+                            </div>
+                            <div id="recomendacionRentaCompra" class="mt-3 p-3 rounded text-sm font-semibold text-center"></div>
+                        </div>
+                    </div>
+                </div> <button id="calcularRentaVsCompraBtn" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-all duration-300 mt-6 w-full">
+                    Calcular Comparación
+                </button>
+
+                <div id="analisisCompletoContainer" class="mt-8 hidden">
+                    </div>
+            
+                <div class="mt-8 p-4 bg-blue-50 rounded-lg">
+                    <h4 class="font-bold text-lg mb-4">Comparación con Todos los Escenarios</h4>
+                    <div id="todosEscenariosComparacion" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        </div>
+                </div>
+            
+                <div class="mt-8">
+                    <canvas id="rentaVsCompraChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- GLOBAL STATE ---
+            let globalSimulationData = [];
+            let savedScenarios = [];
+            let costosChart = null;
+            let amortizacionChart = null;
+            let rentaVsCompraChart = null;
+            let plazoMaximoPermitido = 480; // Default
+
+            // --- FORMATTING HELPERS ---
+            function formatNumber(value) {
+                if (!value && value !== 0) return '';
+                let [integerPart, decimalPart] = value.toString().split('.');
+                integerPart = integerPart.replace(/[^0-9]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                if (decimalPart && decimalPart.length > 2) {
+                    decimalPart = decimalPart.substring(0, 2);
+                }
+                return decimalPart !== undefined ? `${integerPart}.${decimalPart}` : integerPart;
+            }
+            
+            function parseFormattedNumber(str) {
+                if (!str) return 0;
+                return parseFloat(String(str).replace(/,/g, ''));
+            }
+
+            function applyFormatting(event) {
+                const input = event.target;
+                const caretPosition = input.selectionStart;
+                const originalLength = input.value.length;
+                let rawValue = input.value.replace(/[^0-9.]/g, '');
+                const parts = rawValue.split('.');
+                if (parts.length > 2) {
+                    rawValue = parts[0] + '.' + parts.slice(1).join('');
+                }
+                const formattedValue = formatNumber(rawValue);
+                input.value = formattedValue;
+                const newLength = input.value.length;
+                if (caretPosition > 0) {
+                    const diff = newLength - originalLength;
+                    input.setSelectionRange(caretPosition + diff, caretPosition + diff);
+                }
+            }
+
+            function formatoMoneda(valor) {
+                if (isNaN(valor)) return '$0.00';
+                return valor.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            
+            // --- CALCULATE MAX LOAN TERM ---
+            function calcularPlazoMaximo() {
+                const edadRaw = document.getElementById('edadSolicitante').value;
+                const edad = parseInt(String(edadRaw).replace(/[^0-9]/g, '')) || 35;
+                const genero = document.getElementById('generoSolicitante').value;
+                const tipoCredito = document.getElementById('tipoCredito').value;
+                
+                let edadMaxima = 75; // Default for banks
+                if (tipoCredito === 'infonavit' || tipoCredito === 'cofinavit') {
+                    edadMaxima = genero === 'mujer' ? 75 : 70; // Infonavit: 70 hombres, 75 mujeres
+                }
+                
+                const plazoMaximoAnios = Math.max(0, edadMaxima - edad);
+                plazoMaximoPermitido = plazoMaximoAnios * 12;
+                
+                return plazoMaximoPermitido;
+            }
+            
+            // Función para validar y advertir sobre el plazo, pero NO bloquear
+            function validarYAdvertirPlazo(plazoAnios) {
+                const edadRaw = document.getElementById('edadSolicitante').value;
+                const edad = parseInt(String(edadRaw).replace(/[^0-9]/g, '')) || 35;
+                const genero = document.getElementById('generoSolicitante').value;
+                const tipoCredito = document.getElementById('tipoCredito').value;
+                
+                let edadMaxima = 75;
+                if (tipoCredito === 'infonavit' || tipoCredito === 'cofinavit') {
+                    edadMaxima = genero === 'mujer' ? 75 : 70;
+                }
+                
+                const plazoMaximo = edadMaxima - edad;
+                const edadFinal = edad + plazoAnios;
+                
+                // Limpiar advertencias previas
+                const advertenciaExistente = document.getElementById('advertenciaPlazo');
+                if (advertenciaExistente) {
+                    advertenciaExistente.remove();
+                }
+                
+                // Si excede el límite, mostrar advertencia
+                if (edadFinal > edadMaxima) {
+                    const estrategiaDiv = document.getElementById('plazo-strategy');
+                    const advertencia = document.createElement('div');
+                    advertencia.id = 'advertenciaPlazo';
+                    advertencia.className = 'mt-3 p-3 bg-yellow-50 border-2 border-yellow-400 rounded-lg';
+                    advertencia.innerHTML = `
+                        <div class="flex items-start">
+                            <span class="text-2xl mr-2">⚠️</span>
+                            <div class="text-sm">
+                                <p class="font-bold text-yellow-800">ADVERTENCIA: Plazo fuera del rango recomendado</p>
+                                <p class="text-gray-700 mt-1">Con tu edad de <strong>${edad} años</strong> y el tipo de crédito <strong>${tipoCredito === 'infonavit' ? 'Infonavit' : tipoCredito === 'cofinavit' ? 'Cofinavit' : 'Bancario'}</strong>, el plazo máximo recomendado es de <strong>${plazoMaximo} años</strong> (para no exceder ${edadMaxima} años de edad final).</p>
+                                <p class="text-gray-600 text-xs mt-2">💡 Puedes continuar si tu caso es especial, tienes un crédito bancario, o conoces tu plazo autorizado.</p>
+                            </div>
+                        </div>
+                    `;
+                    estrategiaDiv.appendChild(advertencia);
+                    return false;
+                }
+                return true;
+            }
+            
+            // --- INPUT VALIDATION ---
+            function validateInputs() {
+                let isValid = true;
+                const valorPropiedad = parseFormattedNumber(document.getElementById('valorPropiedad').value);
+                const recursosPropios = parseFormattedNumber(document.getElementById('recursosPropios').value);
+                const montoCredito = parseFormattedNumber(document.getElementById('montoCredito').value);
+                
+                // Validar valor de propiedad
+                if (valorPropiedad <= 0) {
+                    document.getElementById('valorPropiedad').classList.add('error-input');
+                    document.getElementById('valorPropiedad').nextElementSibling.classList.remove('hidden');
+                    isValid = false;
+                } else {
+                    document.getElementById('valorPropiedad').classList.remove('error-input');
+                    document.getElementById('valorPropiedad').nextElementSibling.classList.add('hidden');
+                }
+                
+                // Validar enganche mínimo (10%)
+                if (recursosPropios < valorPropiedad * 0.1) {
+                    document.getElementById('recursosPropios').classList.add('error-input');
+                    document.getElementById('recursosPropios').nextElementSibling.classList.remove('hidden');
+                    isValid = false;
+                } else {
+                    document.getElementById('recursosPropios').classList.remove('error-input');
+                    document.getElementById('recursosPropios').nextElementSibling.classList.add('hidden');
+                }
+                
+                // Validar que el crédito sea positivo
+                if (montoCredito <= 0) {
+                    alert('El monto del crédito debe ser mayor a 0. Verifica el valor de la propiedad y el enganche.');
+                    isValid = false;
+                }
+                
+                return isValid;
+            }
+            
+            // --- DOM ELEMENTS ---
+            const allInputs = document.querySelectorAll('input[type="text"], input[type="number"]');
+            allInputs.forEach(input => {
+                if (input.type === 'text' || (input.type === 'number' && input.id.includes('Credito'))) {
+                    input.addEventListener('input', applyFormatting);
+                    if(input.type === 'text') input.value = formatNumber(input.value);
+                }
+            });
+
+            const simularBtn = document.getElementById('simularBtn');
+            const resultadosDiv = document.getElementById('resultados');
+            const loaderDiv = document.getElementById('loader');
+            const placeholderDiv = document.getElementById('placeholder');
+            const addVariableBtn = document.getElementById('addVariableBtn');
+            const valorPropiedadInput = document.getElementById('valorPropiedad');
+            const recursosPropiosInput = document.getElementById('recursosPropios');
+            const montoCreditoInput = document.getElementById('montoCredito');
+            const strategyRadios = document.querySelectorAll('input[name="strategy"]');
+
+            // --- TAB NAVIGATION ---
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetTab = button.dataset.tab;
+                    
+                    // Update active button
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    // Show target content
+                    tabContents.forEach(content => content.classList.add('hidden'));
+                    document.getElementById(`tab-${targetTab}`).classList.remove('hidden');
+                });
+            });
+
+            // --- TIPO DE CREDITO LOGIC ---
+            document.getElementById('tipoCredito').addEventListener('change', function() {
+                const tipo = this.value;
+                const comisionDiv = document.getElementById('comisionAperturaDiv');
+                const comisionInput = document.getElementById('comisionApertura');
+                const aportacionDiv = document.getElementById('aportacionPatronalDiv');
+                const retencionDiv = document.getElementById('retencionNominaDiv');
+                
+                if (tipo === 'infonavit') {
+                    comisionInput.value = '0';
+                    comisionDiv.querySelector('label span').textContent = '(No aplica en Infonavit)';
+                    aportacionDiv.style.display = 'block';
+                    retencionDiv.style.display = 'block';
+                } else if (tipo === 'bancario') {
+                    comisionInput.value = '1.5';
+                    comisionDiv.querySelector('label span').textContent = '(Típicamente 1-3% en bancos)';
+                    aportacionDiv.style.display = 'none';
+                    retencionDiv.style.display = 'none';
+                    document.getElementById('aportacionPatronal').value = '0';
+                } else { // cofinavit
+                    comisionInput.value = '1.5';
+                    comisionDiv.querySelector('label span').textContent = '(Solo aplica en la parte bancaria)';
+                    aportacionDiv.style.display = 'block';
+                    retencionDiv.style.display = 'block';
+                }
+                
+                calcularPlazoMaximo();
+                validarRecursosIniciales();
+                
+                // Re-validar plazo si está en estrategia de plazo
+                const strategy = document.querySelector('input[name="strategy"]:checked').value;
+                if (strategy === 'plazo') {
+                    const anios = parseInt(document.getElementById('plazoAnios').value) || 0;
+                    const meses = parseInt(document.getElementById('plazoMeses').value) || 0;
+                    const totalAnios = anios + (meses / 12);
+                    if (totalAnios > 0) {
+                        validarYAdvertirPlazo(totalAnios);
+                    }
+                }
+            });
+
+            // --- SECOND CREDIT LOGIC ---
+            document.getElementById('habilitarSegundoCredito').addEventListener('change', function() {
+                const segundoCreditoDiv = document.getElementById('segundoCredito');
+                if (this.checked) {
+                    segundoCreditoDiv.classList.remove('hidden');
+                } else {
+                    segundoCreditoDiv.classList.add('hidden');
+                    document.getElementById('montoCredito2').value = '0';
+                }
+                validarRecursosIniciales();
+            });
+
+            // --- AGE AND TERM CALCULATION ---
+            document.getElementById('edadSolicitante').addEventListener('change', function() {
+                calcularPlazoMaximo();
+                // Re-validar plazo si está en estrategia de plazo
+                const strategy = document.querySelector('input[name="strategy"]:checked').value;
+                if (strategy === 'plazo') {
+                    const anios = parseInt(document.getElementById('plazoAnios').value) || 0;
+                    const meses = parseInt(document.getElementById('plazoMeses').value) || 0;
+                    const totalAnios = anios + (meses / 12);
+                    if (totalAnios > 0) {
+                        validarYAdvertirPlazo(totalAnios);
+                    }
+                }
+            });
+            document.getElementById('generoSolicitante').addEventListener('change', function() {
+                calcularPlazoMaximo();
+                // Re-validar plazo si está en estrategia de plazo
+                const strategy = document.querySelector('input[name="strategy"]:checked').value;
+                if (strategy === 'plazo') {
+                    const anios = parseInt(document.getElementById('plazoAnios').value) || 0;
+                    const meses = parseInt(document.getElementById('plazoMeses').value) || 0;
+                    const totalAnios = anios + (meses / 12);
+                    if (totalAnios > 0) {
+                        validarYAdvertirPlazo(totalAnios);
+                    }
+                }
+            });
+
+            // --- FINANCIAL CAPACITY CALCULATION ---
+            function actualizarCapacidadFinanciera() {
+                const ingresoMensual = parseFormattedNumber(document.getElementById('ingresoMensual').value) || 0;
+                const otrosIngresos = parseFormattedNumber(document.getElementById('otrosIngresos').value) || 0;
+                const gastosMensuales = parseFormattedNumber(document.getElementById('gastosMensuales').value) || 0;
+                
+                const ingresosTotales = ingresoMensual + otrosIngresos;
+                const disponible = ingresosTotales - gastosMensuales;
+                let pagoEstimado = 0;
+
+                // --- INICIO DEL CÓDIGO CORREGIDO Y MEJORADO ---
+                const tipoCredito = document.getElementById('tipoCredito').value;
+                const aportacionFija = parseFormattedNumber(document.getElementById('aportacionFija').value) || 0;
+
+                if (tipoCredito === 'infonavit' || tipoCredito === 'cofinavit') {
+                    // Lógica para Infonavit: Suma la retención de nómina + aportaciones.
+                    const retencionNomina = parseFormattedNumber(document.getElementById('retencionNomina').value) || 0;
+                    pagoEstimado = retencionNomina + aportacionFija;
+                } else { // Lógica para crédito Bancario
+                    // Calcula una mensualidad teórica, ya que no hay "retención de nómina".
+                    const montoCredito = parseFormattedNumber(document.getElementById('montoCredito').value) || 0;
+                    const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
+                    const tasaMensual = tasaAnual / 12;
+                    const plazo = 198; // Usa un plazo fijo de 16.5 años para la estimación
+
+                    let mensualidadBase = 0;
+                    if (montoCredito > 0 && tasaMensual > 0) {
+                        mensualidadBase = (montoCredito * tasaMensual * Math.pow(1 + tasaMensual, plazo)) / 
+                                          (Math.pow(1 + tasaMensual, plazo) - 1);
+                    }
+                    pagoEstimado = mensualidadBase + aportacionFija;
+                }
+
+                // A CUALQUIER TIPO DE CRÉDITO, se le suma un posible segundo financiamiento.
+                if (document.getElementById('habilitarSegundoCredito').checked) {
+                    const montoCredito2 = parseFormattedNumber(document.getElementById('montoCredito2').value) || 0;
+                    const tasaAnual2 = parseFormattedNumber(document.getElementById('tasaInteres2').value) / 100;
+                    const tasaMensual2 = tasaAnual2 / 12;
+                    const plazo2 = parseInt(document.getElementById('plazoCredito2').value) * 12;
+                    
+                    if (montoCredito2 > 0 && tasaMensual2 > 0 && plazo2 > 0) {
+                        const pago2 = (montoCredito2 * tasaMensual2 * Math.pow(1 + tasaMensual2, plazo2)) / 
+                                     (Math.pow(1 + tasaMensual2, plazo2) - 1);
+                        pagoEstimado += pago2;
+                    }
+                }
+                // --- FIN DEL CÓDIGO CORREGIDO ---
+
+                const restante = disponible - pagoEstimado;
+                
+                // Actualiza la interfaz de usuario
+                document.getElementById('resumenIngresosTotales').textContent = formatoMoneda(ingresosTotales);
+                document.getElementById('resumenGastosMensuales').textContent = formatoMoneda(gastosMensuales);
+                document.getElementById('disponibleMensual').textContent = formatoMoneda(disponible);
+                document.getElementById('pagoHipotecaEstimado').textContent = formatoMoneda(pagoEstimado);
+                document.getElementById('restanteDespuesHipoteca').textContent = formatoMoneda(restante);
+                
+                const restanteElement = document.getElementById('restanteDespuesHipoteca');
+                if (restante < 0) {
+                    restanteElement.className = 'font-bold text-red-600';
+                } else if (restante < 5000) {
+                    restanteElement.className = 'font-bold text-yellow-600';
+                } else {
+                    restanteElement.className = 'font-bold text-green-600';
+                }
+            }
+
+            // Add event listeners for financial capacity
+            document.getElementById('ingresoMensual').addEventListener('input', actualizarCapacidadFinanciera);
+            document.getElementById('otrosIngresos').addEventListener('input', actualizarCapacidadFinanciera);
+            document.getElementById('gastosMensuales').addEventListener('input', actualizarCapacidadFinanciera);
+            document.getElementById('aportacionFija').addEventListener('input', actualizarCapacidadFinanciera);
+
+            // --- UI LOGIC ---
+            function handleStrategyChange() {
+                const strategy = document.querySelector('input[name="strategy"]:checked').value;
+                document.getElementById('original-strategy').classList.toggle('hidden', strategy !== 'original');
+                document.getElementById('aporte-strategy').classList.toggle('hidden', strategy !== 'aporte');
+                document.getElementById('plazo-strategy').classList.toggle('hidden', strategy !== 'plazo');
+            }
+            strategyRadios.forEach(radio => radio.addEventListener('change', handleStrategyChange));
+            
+            // Validar plazo cuando el usuario lo ingresa
+            document.getElementById('plazoAnios').addEventListener('input', function() {
+                const anios = parseInt(this.value) || 0;
+                const meses = parseInt(document.getElementById('plazoMeses').value) || 0;
+                const totalAnios = anios + (meses / 12);
+                if (totalAnios > 0) {
+                    validarYAdvertirPlazo(totalAnios);
+                }
+            });
+            
+            document.getElementById('plazoMeses').addEventListener('input', function() {
+                const anios = parseInt(document.getElementById('plazoAnios').value) || 0;
+                const meses = parseInt(this.value) || 0;
+                const totalAnios = anios + (meses / 12);
+                if (totalAnios > 0) {
+                    validarYAdvertirPlazo(totalAnios);
+                }
+            });
+
+            function validarRecursosIniciales() {
+                const valorPropiedad = parseFormattedNumber(valorPropiedadInput.value) || 0;
+                const recursosPropios = parseFormattedNumber(recursosPropiosInput.value) || 0;
+                const saldoSubcuenta = parseFormattedNumber(document.getElementById('saldoSubcuenta').value) || 0;
+                const gastosNotariales = parseFormattedNumber(document.getElementById('gastosNotariales').value) || 0;
+                const avaluo = parseFormattedNumber(document.getElementById('avaluo').value) || 0;
+                const montoCredito = parseFormattedNumber(montoCreditoInput.value) || 0;
+                
+                // Calculate commission based on credit type
+                const tipoCredito = document.getElementById('tipoCredito').value;
+                let comisionApertura = 0;
+                if (tipoCredito === 'bancario') {
+                    comisionApertura = montoCredito * (parseFormattedNumber(document.getElementById('comisionApertura').value) / 100);
+                } else if (tipoCredito === 'cofinavit') {
+                    // Only apply commission to the bank portion (simplified as 50%)
+                    comisionApertura = (montoCredito * 0.5) * (parseFormattedNumber(document.getElementById('comisionApertura').value) / 100);
+                }
+                
+                const recursosDisponibles = recursosPropios + saldoSubcuenta;
+                const totalNecesario = valorPropiedad - montoCredito + gastosNotariales + avaluo + comisionApertura;
+                
+                // Update summary
+                document.getElementById('resumenPrecioVivienda').textContent = formatoMoneda(valorPropiedad);
+                document.getElementById('resumenMontoCredito2').textContent = `- ${formatoMoneda(montoCredito)}`;
+                document.getElementById('resumenGastos').textContent = formatoMoneda(gastosNotariales);
+                document.getElementById('resumenAvaluo').textContent = formatoMoneda(avaluo);
+                document.getElementById('resumenComision').textContent = formatoMoneda(comisionApertura);
+                document.getElementById('totalNecesarioInicial').textContent = formatoMoneda(totalNecesario);
+                document.getElementById('recursosDisponibles').textContent = formatoMoneda(recursosDisponibles);
+                
+                const validacionDiv = document.getElementById('validacionRecursos');
+                const mensajeDiv = document.getElementById('mensajeRecursos');
+                const alertaDiv = document.getElementById('alertaFondosInsuficientes');
+                
+                validacionDiv.classList.remove('hidden');
+                
+                if (recursosDisponibles >= totalNecesario) {
+                    validacionDiv.classList.add('bg-green-50', 'border-green-200');
+                    validacionDiv.classList.remove('bg-red-50', 'border-red-200', 'bg-blue-50', 'border-blue-200');
+                    mensajeDiv.innerHTML = `<span class="text-green-600">✅ Tienes recursos suficientes. Sobran ${formatoMoneda(recursosDisponibles - totalNecesario)}</span>`;
+                    alertaDiv.classList.add('hidden');
+                } else {
+                    const faltante = totalNecesario - recursosDisponibles;
+                    validacionDiv.classList.add('bg-red-50', 'border-red-200');
+                    validacionDiv.classList.remove('bg-green-50', 'border-green-200', 'bg-blue-50', 'border-blue-200');
+                    mensajeDiv.innerHTML = `<span class="text-red-600">❌ Fondos insuficientes</span>`;
+                    
+                    // Show prominent alert
+                    alertaDiv.classList.remove('hidden');
+                    document.getElementById('montoFaltante').textContent = formatoMoneda(faltante);
+                }
+                
+                actualizarCapacidadFinanciera();
+                return recursosDisponibles >= totalNecesario;
+            }
+
+            function actualizarMontoCredito() {
+                const valorPropiedad = parseFormattedNumber(valorPropiedadInput.value) || 0;
+                const recursosPropios = parseFormattedNumber(recursosPropiosInput.value) || 0;
+                const saldoSubcuenta = parseFormattedNumber(document.getElementById('saldoSubcuenta').value) || 0;
+                let montoCredito = valorPropiedad - recursosPropios - saldoSubcuenta;
+                if(montoCredito < 0) montoCredito = 0;
+                
+                // Only update if the field is not being manually edited
+                if (!montoCreditoInput.dataset.manualEdit) {
+                    montoCreditoInput.value = formatNumber(montoCredito.toFixed(2));
+                }
+                
+                validarRecursosIniciales();
+            }
+
+            // Allow manual editing of montoCredito
+            montoCreditoInput.addEventListener('focus', () => {
+                montoCreditoInput.dataset.manualEdit = 'true';
+            });
+            
+            montoCreditoInput.addEventListener('input', () => {
+                validarRecursosIniciales();
+            });
+            
+            document.getElementById('comisionApertura').addEventListener('input', () => {
+                validarRecursosIniciales();
+            });
+            
+            document.getElementById('gastosNotariales').addEventListener('input', () => {
+                validarRecursosIniciales();
+            });
+            
+            document.getElementById('avaluo').addEventListener('input', () => {
+                validarRecursosIniciales();
+            });
+            
+            document.getElementById('saldoSubcuenta').addEventListener('input', () => {
+                actualizarMontoCredito();
+            });
+
+            // Aplicar formato al campo Total FPP
+            document.getElementById('totalFPP').addEventListener('input', applyFormatting);
+
+            valorPropiedadInput.addEventListener('input', actualizarMontoCredito);
+            recursosPropiosInput.addEventListener('input', actualizarMontoCredito);
+
+            addVariableBtn.addEventListener('click', () => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center space-x-2';
+                div.innerHTML = `
+                    <input type="number" placeholder="Mes" class="variable-mes w-1/3 border-gray-300 rounded-lg shadow-sm p-2 text-left">
+                    <input type="text" placeholder="Monto" class="variable-monto w-2/3 border-gray-300 rounded-lg shadow-sm p-2 text-left">
+                    <button class="remove-variable text-red-600 font-bold">×</button>
+                `;
+                const montoInput = div.querySelector('.variable-monto');
+                montoInput.addEventListener('input', applyFormatting);
+                div.querySelector('.remove-variable').addEventListener('click', () => div.remove());
+                document.getElementById('aportacionesVariablesCont').appendChild(div);
+            });
+
+            simularBtn.addEventListener('click', () => {
+                if (!validateInputs()) return;
+                if (!validarRecursosIniciales()) {
+                    if (!confirm('No tienes recursos suficientes para la compra. ¿Deseas continuar con la simulación?')) {
+                        return;
+                    }
+                }
+                
+                resultadosDiv.classList.add('hidden');
+                placeholderDiv.classList.add('hidden');
+                loaderDiv.style.display = 'flex';
+                loaderDiv.classList.remove('hidden');
+                setTimeout(runSimulation, 250);
+            });
+            
+            // --- SIMULATION CORE ---
+            function getRetencionMensual(mes) {
+                // Ahora usa el valor ingresado por el usuario en lugar de valores hardcodeados
+                return parseFormattedNumber(document.getElementById('retencionNomina').value) || 7652.08;
+            }
+
+            function runFullSimulation(aportacionFija, aportacionesVariables, initialParams, plazoMax = 480) {
+                const { montoCredito, tasaMensual, aportacionPatronal, FPP } = initialParams;
+                let saldoActual = montoCredito;
+                let mes = 0;
+                let interesTotal = 0;
+                let totalPagadoNomina = 0;
+                let totalPagadoPatron = 0;
+                let totalAportacionesExtra = 0;
+                let totalFPP = 0;
+                const simulationData = [];
+
+                // Usar directamente plazoMax sin limitarlo nuevamente
+                const maxPlazo = plazoMax;
+
+                while (saldoActual > 0.01 && mes < maxPlazo) {
+                    mes++;
+                    const saldoInicialMes = saldoActual;
+                    const aportacionVariableMes = aportacionesVariables[mes] || 0;
+                    const aportacionExtraTotal = aportacionFija + aportacionVariableMes;
+                    const retencion = getRetencionMensual(mes);
+                    const interesMes = saldoInicialMes * tasaMensual;
+                    
+                    const amortizacion = (retencion - FPP) + aportacionPatronal + aportacionExtraTotal - interesMes;
+                    let pagoNominaMes = retencion;
+                    let pagoPatronMes = aportacionPatronal;
+                    
+                    saldoActual -= amortizacion;
+                    totalFPP += FPP;
+                    
+                    if (saldoActual < 0) {
+                        const ajuste = -saldoActual;
+                        pagoNominaMes -= ajuste;
+                        saldoActual = 0;
+                    }
+
+                    interesTotal += interesMes;
+                    totalPagadoNomina += pagoNominaMes;
+                    totalPagadoPatron += pagoPatronMes;
+                    totalAportacionesExtra += aportacionExtraTotal;
+
+                    simulationData.push({
+                        mes, 
+                        saldoInicial: saldoInicialMes, 
+                        retencion: pagoNominaMes, 
+                        aportacionPatronal: pagoPatronMes,
+                        aportacionExtra: aportacionExtraTotal, 
+                        interes: interesMes, 
+                        fpp: FPP,
+                        amortizacion,
+                        saldoFinal: saldoActual
+                    });
+                }
+                const totalPagado = totalPagadoNomina + totalPagadoPatron + totalAportacionesExtra;
+                return { 
+                    simulationData, 
+                    mes, 
+                    interesTotal, 
+                    totalPagado, 
+                    totalPagadoNomina, 
+                    totalPagadoPatron, 
+                    totalAportacionesExtra,
+                    totalFPP 
+                };
+            }
+
+            function findRequiredContribution(targetMonths, initialParams) {
+                let low = 0;
+                let high = initialParams.montoCredito;
+                let mid = 0;
+
+                for(let i = 0; i < 30; i++) {
+                    mid = (low + high) / 2;
+                    const { mes } = runFullSimulation(mid, {}, initialParams);
+                    if (mes > targetMonths) low = mid;
+                    else high = mid;
+                }
+                return high;
+            }
+
+            function calcularCAT(montoCredito, totalPagado, plazoMeses, comisionApertura) {
+                // CAT simplificado (método aproximado)
+                const costoTotal = totalPagado + comisionApertura - montoCredito;
+                const plazoAnios = plazoMeses / 12;
+                const cat = (costoTotal / montoCredito / plazoAnios) * 100;
+                return cat.toFixed(2);
+            }
+
+            function calcularDeduccionFiscal(interesTotal, plazoMeses, tasaISR) {
+                const inflacionAnual = parseFormattedNumber(document.getElementById('inflacionAnual').value) / 100;
+                const plazoAnios = plazoMeses / 12;
+                
+                // Calcular intereses reales (nominales - inflación)
+                const factorInflacion = Math.pow(1 + inflacionAnual, plazoAnios);
+                const interesesReales = interesTotal / factorInflacion;
+                
+                // Límite anual de deducción según SAT
+                const limiteAnualDeduccion = 158469;
+                const interesAnualPromedio = interesesReales / plazoAnios;
+                const interesDeducibleAnual = Math.min(interesAnualPromedio, limiteAnualDeduccion);
+                
+                // Calcular recuperación fiscal
+                const recuperacionAnual = interesDeducibleAnual * (tasaISR / 100);
+                const recuperacionTotal = recuperacionAnual * plazoAnios;
+                
+                return {
+                    interesesNominales: interesTotal,
+                    interesesReales: interesesReales,
+                    recuperacionTotal: recuperacionTotal,
+                    recuperacionAnual: recuperacionAnual,
+                    interesDeducibleAnual: interesDeducibleAnual
+                };
+            }
+
+            function actualizarDeduccionFiscal() {
+                const tasaISR = parseFloat(document.getElementById('tasaISR').value);
+                
+                if (tasaISR === 0 || !globalSimulationData.length) {
+                    // Ocultar sección si no aplica deducción
+                    document.querySelectorAll('#interesesNominales, #interesesReales, #recuperacionFiscal, #recuperacionAnual').forEach(el => {
+                        el.textContent = '$0.00';
+                    });
+                    document.getElementById('plazoReducido').textContent = '0';
+                    return;
+                }
+                
+                // Calcular totales desde la simulación actual
+                const interesTotal = globalSimulationData.reduce((sum, row) => sum + row.interes, 0);
+                const plazoMeses = globalSimulationData.length;
+                
+                const deduccion = calcularDeduccionFiscal(interesTotal, plazoMeses, tasaISR);
+                
+                // Actualizar UI
+                document.getElementById('interesesNominales').textContent = formatoMoneda(deduccion.interesesNominales);
+                document.getElementById('interesesReales').textContent = formatoMoneda(deduccion.interesesReales);
+                document.getElementById('recuperacionFiscal').textContent = formatoMoneda(deduccion.recuperacionTotal);
+                document.getElementById('recuperacionAnual').textContent = formatoMoneda(deduccion.recuperacionAnual);
+                
+                // Calcular cuánto se reduciría el plazo si se abonaran las devoluciones
+                const montoCredito = parseFormattedNumber(document.getElementById('montoCredito').value);
+                const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
+                const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
+                const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
+                const aportacionFijaActual = parseFormattedNumber(document.getElementById('aportacionFija').value) || 0;
+                
+                // Simular con aportaciones anuales de la devolución
+                const aportacionesConDevolucion = {};
+                for (let mes = 12; mes <= 480; mes += 12) {
+                    aportacionesConDevolucion[mes] = deduccion.recuperacionAnual;
+                }
+                
+                const initialParams = {
+                    montoCredito,
+                    tasaMensual: tasaAnual / 12,
+                    aportacionPatronal,
+                    FPP: FPP
+                };
+                
+                // Simular con las aportaciones fijas actuales + devoluciones
+                const resultConDevolucion = runFullSimulation(aportacionFijaActual, aportacionesConDevolucion, initialParams);
+                const mesesAhorrados = plazoMeses - resultConDevolucion.mes;
+                
+                document.getElementById('plazoReducido').textContent = mesesAhorrados > 0 ? mesesAhorrados : '0';
+                
+                return deduccion;
+            }
+
+            // Event listeners for tax section
+            document.getElementById('tasaISR').addEventListener('change', function() {
+                if (globalSimulationData.length > 0) {
+                    // Si ya hay una simulación, actualizar todo
+                    actualizarDeduccionFiscal();
+                    // Recalcular estado de cuenta con nueva deducción
+                    const result = {
+                        simulationData: globalSimulationData,
+                        mes: globalSimulationData.length,
+                        interesTotal: globalSimulationData.reduce((sum, row) => sum + row.interes, 0),
+                        totalPagadoNomina: globalSimulationData.reduce((sum, row) => sum + row.retencion, 0),
+                        totalPagadoPatron: globalSimulationData.reduce((sum, row) => sum + row.aportacionPatronal, 0),
+                        totalAportacionesExtra: globalSimulationData.reduce((sum, row) => sum + row.aportacionExtra, 0),
+                        totalFPP: globalSimulationData.reduce((sum, row) => sum + (row.fpp || 0), 0)
+                    };
+                    renderTableAndSummaries(result);
+                } else {
+                    actualizarDeduccionFiscal();
+                }
+            });
+            document.getElementById('inflacionAnual').addEventListener('input', function(e) {
+                applyFormatting(e);
+                if (globalSimulationData.length > 0) {
+                    actualizarDeduccionFiscal();
+                    const result = {
+                        simulationData: globalSimulationData,
+                        mes: globalSimulationData.length,
+                        interesTotal: globalSimulationData.reduce((sum, row) => sum + row.interes, 0),
+                        totalPagadoNomina: globalSimulationData.reduce((sum, row) => sum + row.retencion, 0),
+                        totalPagadoPatron: globalSimulationData.reduce((sum, row) => sum + row.aportacionPatronal, 0),
+                        totalAportacionesExtra: globalSimulationData.reduce((sum, row) => sum + row.aportacionExtra, 0),
+                        totalFPP: globalSimulationData.reduce((sum, row) => sum + (row.fpp || 0), 0)
+                    };
+                    renderTableAndSummaries(result);
+                } else {
+                    actualizarDeduccionFiscal();
+                }
+            });
+
+            function runSimulation() {
+                calcularPlazoMaximo(); // Update max term before simulation
+                
+                const strategy = document.querySelector('input[name="strategy"]:checked').value;
+                const montoCredito = parseFormattedNumber(montoCreditoInput.value);
+                const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
+                const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
+                const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
+                
+                const initialParams = {
+                    montoCredito, 
+                    tasaMensual: tasaAnual / 12, 
+                    aportacionPatronal, 
+                    FPP: FPP
+                };
+
+                let aportacionFija = 0;
+                let plazoMax = plazoMaximoPermitido;
+
+                const aportacionesVariables = {};
+                document.querySelectorAll('#aportacionesVariablesCont > div').forEach(div => {
+                    const mes = div.querySelector('.variable-mes').value;
+                    const monto = parseFormattedNumber(div.querySelector('.variable-monto').value);
+                    if (mes && monto) aportacionesVariables[parseInt(mes)] = monto;
+                });
+                
+                if (strategy === 'original') {
+                    const plazoOriginalAnios = parseFloat(document.getElementById('plazoOriginal').value) || 16.5;
+                    plazoMax = Math.round(plazoOriginalAnios * 12);
+                    // Validar pero NO bloquear
+                    validarYAdvertirPlazo(plazoOriginalAnios);
+                    aportacionFija = 0;
+                } else if (strategy === 'aporte') {
+                    aportacionFija = parseFormattedNumber(document.getElementById('aportacionFija').value) || 0;
+                } else { // plazo
+                    const anios = parseInt(document.getElementById('plazoAnios').value) || 0;
+                    const meses = parseInt(document.getElementById('plazoMeses').value) || 0;
+                    const targetMonths = (anios * 12) + meses;
+                    if (targetMonths > 0) {
+                        validarYAdvertirPlazo(anios + (meses / 12));
+                        plazoMax = targetMonths; // IMPORTANTE: Actualizar plazoMax con el objetivo del usuario
+                        aportacionFija = findRequiredContribution(targetMonths, initialParams);
+                        document.getElementById('aportacionFija').value = formatNumber(aportacionFija.toFixed(2));
+                    }
+                }
+                
+                const result = runFullSimulation(aportacionFija, aportacionesVariables, initialParams, plazoMax);
+                globalSimulationData = result.simulationData;
+                renderTableAndSummaries(result);
+            }
+
+            function renderTableAndSummaries(result) {
+                const { mes: finalMes, interesTotal: finalInteres, totalPagadoNomina, totalPagadoPatron, totalAportacionesExtra, totalFPP } = result;
+
+                // Update dynamic totals
+                document.getElementById('totalPagos').textContent = formatoMoneda(totalPagadoNomina);
+                document.getElementById('totalPatron').textContent = formatoMoneda(totalPagadoPatron);
+                document.getElementById('totalExtra').textContent = formatoMoneda(totalAportacionesExtra);
+                document.getElementById('totalInteres').textContent = formatoMoneda(finalInteres);
+                document.getElementById('totalFPPSum').textContent = formatoMoneda(totalFPP);
+                document.getElementById('granTotal').textContent = formatoMoneda(totalPagadoNomina + totalPagadoPatron + totalAportacionesExtra);
+
+                const tablaBody = document.getElementById('tablaAmortizacion');
+                tablaBody.innerHTML = '';
+                globalSimulationData.forEach((row) => {
+                    const fila = `
+                        <tr>
+                            <td class="px-4 py-3 text-sm text-gray-500">${row.mes}</td>
+                            <td class="px-4 py-3 text-sm text-gray-800">${formatoMoneda(row.saldoInicial)}</td>
+                            <td class="px-4 py-3 text-sm text-gray-500">${formatoMoneda(row.retencion)}</td>
+                            <td class="px-4 py-3 text-sm text-gray-500">${formatoMoneda(row.aportacionPatronal)}</td>
+                            <td class="px-4 py-3 text-sm"><input type="text" class="interactive-input" data-month="${row.mes}" value="${formatNumber(row.aportacionExtra)}"></td>
+                            <td class="px-4 py-3 text-sm text-red-600">${formatoMoneda(row.interes)}</td>
+                            <td class="px-4 py-3 text-sm text-orange-600">${formatoMoneda(row.fpp || 0)}</td>
+                            <td class="px-4 py-3 text-sm text-blue-600 font-bold">${formatoMoneda(row.amortizacion)}</td>
+                            <td class="px-4 py-3 text-sm text-gray-900 font-bold">${formatoMoneda(row.saldoFinal)}</td>
+                        </tr>
+                    `;
+                    tablaBody.innerHTML += fila;
+                });
+
+                document.querySelectorAll('.interactive-input').forEach(input => {
+                    input.addEventListener('input', applyFormatting);
+                    input.addEventListener('change', handleTableInputChange);
+                });
+
+                const montoCredito = parseFormattedNumber(montoCreditoInput.value);
+                const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
+                const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
+                const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
+                const initialParams = { montoCredito, tasaMensual: tasaAnual / 12, aportacionPatronal, FPP: FPP };
+                const { interesTotal: interesTotalOriginal } = runFullSimulation(0, {}, initialParams, 198);
+                
+                const valorPropiedad = parseFormattedNumber(document.getElementById('valorPropiedad').value);
+                const recursosPropios = parseFormattedNumber(recursosPropiosInput.value);
+                const saldoSubcuenta = parseFormattedNumber(document.getElementById('saldoSubcuenta').value);
+                const gastosNotariales = parseFormattedNumber(document.getElementById('gastosNotariales').value);
+                const avaluo = parseFormattedNumber(document.getElementById('avaluo').value);
+                
+                // Calculate commission based on type
+                const tipoCredito = document.getElementById('tipoCredito').value;
+                let comisionApertura = 0;
+                if (tipoCredito === 'bancario') {
+                    comisionApertura = montoCredito * (parseFormattedNumber(document.getElementById('comisionApertura').value) / 100);
+                } else if (tipoCredito === 'cofinavit') {
+                    comisionApertura = (montoCredito * 0.5) * (parseFormattedNumber(document.getElementById('comisionApertura').value) / 100);
+                }
+                
+                const totalAportaciones = totalAportacionesExtra || 0;
+                const labelAportaciones = totalAportaciones > 0 ? '(con aportaciones)' : '(sin aportaciones)';
+                
+                // Calculate CAT
+                const cat = calcularCAT(montoCredito, result.totalPagado, finalMes, comisionApertura);
+                document.getElementById('catDisplay').textContent = cat + '%';
+                
+                // Update Estado de Cuenta reorganizado
+                document.getElementById('estadoCasa').textContent = formatoMoneda(valorPropiedad);
+                document.getElementById('estadoEscrituras').textContent = formatoMoneda(gastosNotariales);
+                document.getElementById('estadoAvaluo').textContent = formatoMoneda(avaluo);
+                document.getElementById('estadoComision').textContent = formatoMoneda(comisionApertura);
+                document.getElementById('estadoTotalA').textContent = formatoMoneda(valorPropiedad + gastosNotariales + avaluo + comisionApertura);
+                
+                document.getElementById('estadoRecursosPropios').textContent = formatoMoneda(recursosPropios);
+                document.getElementById('estadoSubcuenta').textContent = formatoMoneda(saldoSubcuenta);
+                document.getElementById('estadoCreditoEnB').textContent = formatoMoneda(montoCredito);
+                document.getElementById('estadoTotalB').textContent = formatoMoneda(recursosPropios + saldoSubcuenta + montoCredito);
+                
+                document.getElementById('estadoCreditoPrincipal').textContent = formatoMoneda(montoCredito);
+                
+                // Check if second credit exists
+                let montoCredito2 = 0;
+                let interesCredito2 = 0;
+                if (document.getElementById('habilitarSegundoCredito').checked) {
+                    montoCredito2 = parseFormattedNumber(document.getElementById('montoCredito2').value) || 0;
+                    if (montoCredito2 > 0) {
+                        const tasaAnual2 = parseFormattedNumber(document.getElementById('tasaInteres2').value) / 100;
+                        const plazo2 = parseInt(document.getElementById('plazoCredito2').value) * 12;
+                        const tasaMensual2 = tasaAnual2 / 12;
+                        interesCredito2 = (montoCredito2 * tasaMensual2 * Math.pow(1 + tasaMensual2, plazo2) / 
+                                         (Math.pow(1 + tasaMensual2, plazo2) - 1)) * plazo2 - montoCredito2;
+                        
+                        document.getElementById('estadoCredito2Row').classList.remove('hidden');
+                        document.getElementById('estadoCreditoSecundario').textContent = formatoMoneda(montoCredito2);
+                    }
+                }
+                
+                document.getElementById('labelAportaciones').textContent = labelAportaciones;
+                document.getElementById('estadoIntereses').textContent = formatoMoneda(finalInteres + interesCredito2);
+                document.getElementById('estadoSeguros').textContent = formatoMoneda(totalFPP);
+                document.getElementById('estadoApoyoPatron').textContent = `- ${formatoMoneda(totalPagadoPatron)}`;
+                
+                // C = Solo costos del crédito (intereses + seguros - apoyo patrón)
+                const totalCreditoNeto = finalInteres + interesCredito2 + totalFPP - totalPagadoPatron;
+                document.getElementById('estadoTotalC').textContent = formatoMoneda(totalCreditoNeto);
+                
+                // Total Invertido = B + C
+                const totalInvertido = (recursosPropios + saldoSubcuenta + montoCredito + montoCredito2) + totalCreditoNeto;
+                document.getElementById('estadoTotalInvertido').textContent = formatoMoneda(totalInvertido);
+                
+                // Calculate tax deduction
+                const deduccion = actualizarDeduccionFiscal();
+                const recuperacionISR = deduccion ? deduccion.recuperacionTotal : 0;
+                
+                document.getElementById('estadoRecuperacionISR').textContent = `- ${formatoMoneda(recuperacionISR)}`;
+                document.getElementById('estadoTotalNeto').textContent = formatoMoneda(totalInvertido - recuperacionISR);
+
+                // Update Impacto de Aportaciones
+                const nuevoPlazoAnios = Math.floor(finalMes / 12);
+                const nuevoPlazoMeses = finalMes % 12;
+                document.getElementById('nuevoPlazo').textContent = `${nuevoPlazoAnios}a ${nuevoPlazoMeses}m`;
+
+                const plazoOriginal = 198;
+                const tiempoAhorradoMeses = plazoOriginal - finalMes;
+                const tiempoAhorradoAnios = Math.floor(tiempoAhorradoMeses / 12);
+                const tiempoAhorradoMesesRestantes = tiempoAhorradoMeses % 12;
+                document.getElementById('tiempoAhorrado').textContent = tiempoAhorradoMeses > 0 ? `${tiempoAhorradoAnios}a ${tiempoAhorradoMesesRestantes}m` : '0a 0m';
+
+                document.getElementById('interesPagado').textContent = formatoMoneda(finalInteres);
+                document.getElementById('interesAhorrado').textContent = formatoMoneda(interesTotalOriginal - finalInteres);
+
+                // Draw charts
+                drawCharts();
+
+                loaderDiv.style.display = 'none';
+                resultadosDiv.classList.remove('hidden');
+            }
+            
+            function handleTableInputChange(event) {
+                const changedInput = event.target;
+                const changedMonth = parseInt(changedInput.dataset.month);
+                const newExtraContribution = parseFormattedNumber(changedInput.value);
+
+                const rowIndex = globalSimulationData.findIndex(row => row.mes === changedMonth);
+                if (rowIndex !== -1) {
+                    globalSimulationData[rowIndex].aportacionExtra = newExtraContribution;
+                }
+                recalculateFromMonth(changedMonth);
+            }
+
+            function recalculateFromMonth(startMonth) {
+                let saldoActual = (startMonth > 1) ? globalSimulationData[startMonth - 2].saldoFinal : parseFormattedNumber(montoCreditoInput.value);
+                
+                const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
+                const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
+                const tasaMensual = tasaAnual / 12;
+                const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
+
+                let currentMonth = startMonth - 1;
+                const newSimulationPart = [];
+
+                let runningTotalInterest = (startMonth > 1) ? globalSimulationData.slice(0, startMonth - 1).reduce((sum, r) => sum + r.interes, 0) : 0;
+                let runningTotalExtra = (startMonth > 1) ? globalSimulationData.slice(0, startMonth - 1).reduce((sum, r) => sum + r.aportacionExtra, 0) : 0;
+                let runningTotalNomina = (startMonth > 1) ? globalSimulationData.slice(0, startMonth - 1).reduce((sum, r) => sum + r.retencion, 0) : 0;
+                let runningTotalPatron = (startMonth > 1) ? globalSimulationData.slice(0, startMonth - 1).reduce((sum, r) => sum + r.aportacionPatronal, 0) : 0;
+                let runningTotalFPP = (startMonth > 1) ? (startMonth - 1) * FPP : 0;
+
+                while (saldoActual > 0.01 && currentMonth < plazoMaximoPermitido) {
+                    currentMonth++;
+                    const aportacionExtra = globalSimulationData.find(r => r.mes === currentMonth)?.aportacionExtra || 0;
+                    
+                    const saldoInicialMes = saldoActual;
+                    const retencion = getRetencionMensual(currentMonth);
+                    const interesMes = saldoInicialMes * tasaMensual;
+                    const amortizacion = (retencion - FPP) + aportacionPatronal + aportacionExtra - interesMes;
+                    
+                    saldoActual -= amortizacion;
+                    let pagoNominaMes = retencion;
+                    let pagoPatronMes = aportacionPatronal;
+
+                    if (saldoActual < 0) {
+                        pagoNominaMes += saldoActual;
+                        saldoActual = 0;
+                    }
+                    
+                    runningTotalInterest += interesMes;
+                    runningTotalExtra += aportacionExtra;
+                    runningTotalNomina += pagoNominaMes;
+                    runningTotalPatron += pagoPatronMes;
+                    runningTotalFPP += FPP;
+
+                    newSimulationPart.push({
+                        mes: currentMonth, 
+                        saldoInicial: saldoInicialMes, 
+                        retencion: pagoNominaMes, 
+                        aportacionPatronal: pagoPatronMes,
+                        aportacionExtra, 
+                        interes: interesMes, 
+                        fpp: FPP,
+                        amortizacion,
+                        saldoFinal: saldoActual
+                    });
+                }
+
+                globalSimulationData.splice(startMonth - 1, globalSimulationData.length - (startMonth - 1), ...newSimulationPart);
+                
+                const result = {
+                    mes: currentMonth,
+                    interesTotal: runningTotalInterest,
+                    totalPagado: runningTotalNomina + runningTotalPatron + runningTotalExtra,
+                    totalPagadoNomina: runningTotalNomina,
+                    totalPagadoPatron: runningTotalPatron,
+                    totalAportacionesExtra: runningTotalExtra,
+                    totalFPP: runningTotalFPP,
+                    simulationData: globalSimulationData
+                };
+                renderTableAndSummaries(result);
+            }
+
+            // --- CHARTS ---
+            function drawCharts() {
+                const montoCredito = parseFormattedNumber(document.getElementById('montoCredito').value);
+                const interesTotal = globalSimulationData.reduce((sum, row) => sum + row.interes, 0);
+                const recursosPropios = parseFormattedNumber(document.getElementById('recursosPropios').value);
+                const gastosNotariales = parseFormattedNumber(document.getElementById('gastosNotariales').value);
+                const totalFPP = parseFormattedNumber(document.getElementById('totalFPP').value) * globalSimulationData.length;
+                
+                // Destroy existing charts if they exist
+                if (costosChart) costosChart.destroy();
+                if (amortizacionChart) amortizacionChart.destroy();
+                
+                // Pie chart for cost distribution
+                const ctxCostos = document.getElementById('costosChart').getContext('2d');
+                costosChart = new Chart(ctxCostos, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Capital', 'Intereses', 'Enganche', 'Notariales', 'Seguros'],
+                        datasets: [{
+                            data: [montoCredito, interesTotal, recursosPropios, gastosNotariales, totalFPP],
+                            backgroundColor: ['#10B981', '#EF4444', '#3B82F6', '#F59E0B', '#8B5CF6'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': ' + formatoMoneda(context.parsed);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Line chart for amortization progress
+                const monthlyCapital = globalSimulationData.map(row => row.saldoFinal);
+                const monthlyLabels = globalSimulationData.map(row => `Mes ${row.mes}`);
+                
+                const ctxAmortizacion = document.getElementById('amortizacionChart').getContext('2d');
+                amortizacionChart = new Chart(ctxAmortizacion, {
+                    type: 'line',
+                    data: {
+                        labels: monthlyLabels,
+                        datasets: [{
+                            label: 'Saldo Pendiente',
+                            data: monthlyCapital,
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'Saldo: ' + formatoMoneda(context.parsed.y);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                display: false
+                            },
+                            y: {
+                                ticks: {
+                                    callback: function(value) {
+                                        return formatoMoneda(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // --- EXPORT TO EXCEL ---
+            document.getElementById('exportExcelBtn').addEventListener('click', () => {
+                const wb = XLSX.utils.book_new();
+                
+                // Sheet 1: Plan de Amortización
+                const amortizacionData = [
+                    ['Plan de Amortización - Crédito Hipotecario'],
+                    [],
+                    ['Mes', 'Saldo Inicial', 'Pago Nómina', 'Aport. Patrón', 'Aport. Extra', 'Interés', 'FPP', 'Amortización', 'Saldo Final']
+                ];
+                
+                globalSimulationData.forEach(row => {
+                    amortizacionData.push([
+                        row.mes,
+                        row.saldoInicial,
+                        row.retencion,
+                        row.aportacionPatronal,
+                        row.aportacionExtra,
+                        row.interes,
+                        row.fpp || 0,
+                        row.amortizacion,
+                        row.saldoFinal
+                    ]);
+                });
+                
+                const ws1 = XLSX.utils.aoa_to_sheet(amortizacionData);
+                XLSX.utils.book_append_sheet(wb, ws1, "Amortización");
+                
+                // Sheet 2: Resumen General
+                const resumenData = [
+                    ['RESUMEN GENERAL DEL CRÉDITO'],
+                    [],
+                    ['DATOS DEL CRÉDITO'],
+                    ['Valor de la Propiedad', parseFormattedNumber(document.getElementById('valorPropiedad').value)],
+                    ['Monto del Crédito', parseFormattedNumber(document.getElementById('montoCredito').value)],
+                    ['Tasa de Interés Anual', parseFormattedNumber(document.getElementById('tasaInteres').value) + '%'],
+                    ['Plazo Final', globalSimulationData.length + ' meses'],
+                    [],
+                    ['INVERSIÓN INICIAL'],
+                    ['Enganche/Recursos Propios', parseFormattedNumber(document.getElementById('recursosPropios').value)],
+                    ['Saldo Subcuenta Infonavit', parseFormattedNumber(document.getElementById('saldoSubcuenta').value)],
+                    ['Gastos de Escrituración', parseFormattedNumber(document.getElementById('gastosNotariales').value)],
+                    ['Comisión por Apertura', document.getElementById('estadoComision').textContent],
+                    [],
+                    ['COSTOS TOTALES'],
+                    ['Total Intereses', globalSimulationData.reduce((sum, row) => sum + row.interes, 0)],
+                    ['Total Seguros (FPP)', globalSimulationData.reduce((sum, row) => sum + (row.fpp || 0), 0)],
+                    ['Apoyo Patrón Total', globalSimulationData.reduce((sum, row) => sum + row.aportacionPatronal, 0)],
+                    ['Aportaciones Extra', globalSimulationData.reduce((sum, row) => sum + row.aportacionExtra, 0)],
+                    [],
+                    ['CAPACIDAD FINANCIERA'],
+                    ['Ingresos Mensuales', parseFormattedNumber(document.getElementById('ingresoMensual').value)],
+                    ['Otros Ingresos', parseFormattedNumber(document.getElementById('otrosIngresos').value)],
+                    ['Gastos Mensuales', parseFormattedNumber(document.getElementById('gastosMensuales').value)]
+                ];
+                
+                const ws2 = XLSX.utils.aoa_to_sheet(resumenData);
+                XLSX.utils.book_append_sheet(wb, ws2, "Resumen");
+                
+                // Sheet 3: Comparador de Escenarios (if exists)
+                if (savedScenarios.length > 0) {
+                    const scenariosData = [
+                        ['COMPARADOR DE ESCENARIOS'],
+                        [],
+                        ['Escenario', 'Plazo', 'Aportación Mensual', 'Total Intereses', 'Inversión Total', 'Beneficio Fiscal', 'Costo Neto']
+                    ];
+                    
+                    savedScenarios.forEach(scenario => {
+                        scenariosData.push([
+                            scenario.nombre,
+                            `${scenario.plazoAnios}a ${scenario.plazoMesesExtra}m`,
+                            scenario.aportacionMensual,
+                            scenario.interesTotal,
+                            scenario.inversionTotal,
+                            scenario.recuperacionFiscal,
+                            scenario.costoNeto
+                        ]);
+                    });
+                    
+                    const ws3 = XLSX.utils.aoa_to_sheet(scenariosData);
+                    XLSX.utils.book_append_sheet(wb, ws3, "Escenarios");
+                }
+                
+                XLSX.writeFile(wb, "analisis_hipotecario_completo.xlsx");
+            });
+
+            // --- SAVE SCENARIO ---
+            document.getElementById('guardarEscenarioBtn').addEventListener('click', () => {
+                if (globalSimulationData.length === 0) {
+                    alert('Primero debes calcular una proyección');
+                    return;
+                }
+                
+                const nombreEscenario = prompt('Nombre del escenario:');
+                if (!nombreEscenario) return;
+
+                // --- INICIO DEL CÓDIGO CORREGIDO ---
+
+                // 1. VALIDACIÓN DE FONDOS INICIALES (La lógica que faltaba)
+                const valorPropiedad = parseFormattedNumber(document.getElementById('valorPropiedad').value);
+                const recursosPropios = parseFormattedNumber(document.getElementById('recursosPropios').value);
+                const saldoSubcuenta = parseFormattedNumber(document.getElementById('saldoSubcuenta').value);
+                const gastosNotariales = parseFormattedNumber(document.getElementById('gastosNotariales').value);
+                const avaluo = parseFormattedNumber(document.getElementById('avaluo').value);
+                const montoCreditoPrincipal = parseFormattedNumber(document.getElementById('montoCredito').value);
+                const tipoCredito = document.getElementById('tipoCredito').value;
+                
+                let comisionApertura = 0;
+                if (tipoCredito === 'bancario' || tipoCredito === 'cofinavit') {
+                    const comisionPorcentaje = parseFormattedNumber(document.getElementById('comisionApertura').value) / 100;
+                    comisionApertura = montoCreditoPrincipal * comisionPorcentaje;
+                }
+                
+                const recursosDisponibles = recursosPropios + saldoSubcuenta;
+                const totalNecesarioInicial = (valorPropiedad - montoCreditoPrincipal) + gastosNotariales + avaluo + comisionApertura;
+                const tieneFondos = recursosDisponibles >= totalNecesarioInicial;
+
+
+                // 2. OBTENER DATOS BASE DE LA SIMULACIÓN PRINCIPAL
+                const interesTotalPrincipal = globalSimulationData.reduce((sum, row) => sum + row.interes, 0);
+                const totalFPP = globalSimulationData.reduce((sum, row) => sum + (row.fpp || 0), 0);
+                const totalPagadoPatron = globalSimulationData.reduce((sum, row) => sum + row.aportacionPatronal, 0);
+
+                // 3. CALCULAR COSTOS DEL SEGUNDO CRÉDITO (SI EXISTE)
+                let montoCredito2 = 0;
+                let interesCredito2 = 0;
+                let pagoMensualEstimado = globalSimulationData.length > 0 ? (globalSimulationData[0].retencion + parseFormattedNumber(document.getElementById('aportacionFija').value)) : 0;
+
+                if (document.getElementById('habilitarSegundoCredito').checked) {
+                    montoCredito2 = parseFormattedNumber(document.getElementById('montoCredito2').value) || 0;
+                    if (montoCredito2 > 0) {
+                        const tasaAnual2 = parseFormattedNumber(document.getElementById('tasaInteres2').value) / 100;
+                        const plazo2 = parseInt(document.getElementById('plazoCredito2').value) * 12;
+                        const tasaMensual2 = tasaAnual2 / 12;
+                        const pagoMensual2 = (montoCredito2 * tasaMensual2 * Math.pow(1 + tasaMensual2, plazo2)) / 
+                                             (Math.pow(1 + tasaMensual2, plazo2) - 1);
+                        interesCredito2 = (pagoMensual2 * plazo2) - montoCredito2;
+                        pagoMensualEstimado += pagoMensual2;
+                    }
+                }
+
+                // 4. COMBINAR TODOS LOS VALORES PARA UN CÁLCULO CONSISTENTE
+                const interesTotalCombinado = interesTotalPrincipal + interesCredito2;
+                const montoCreditoCombinado = montoCreditoPrincipal + montoCredito2;
+
+                const tasaISR = parseFloat(document.getElementById('tasaISR').value);
+                const deduccionData = tasaISR > 0 ? calcularDeduccionFiscal(interesTotalPrincipal, globalSimulationData.length, tasaISR) : null;
+                const recuperacionFiscalTotal = deduccionData ? deduccionData.recuperacionTotal : 0;
+                
+                const costoNetoDelCredito = interesTotalCombinado + totalFPP - totalPagadoPatron;
+                const inversionTotalReal = (recursosPropios + saldoSubcuenta + montoCreditoCombinado) + costoNetoDelCredito;
+                const costoNetoFinal = inversionTotalReal - recuperacionFiscalTotal;
+
+                // 5. CREAR EL OBJETO DE ESCENARIO CON LOS DATOS CORRECTOS
+                const scenario = {
+                    nombre: nombreEscenario,
+                    fecha: new Date().toLocaleString(),
+                    valorPropiedad: valorPropiedad,
+                    montoCredito: montoCreditoCombinado,
+                    tasaInteres: parseFormattedNumber(document.getElementById('tasaInteres').value),
+                    plazoMeses: globalSimulationData.length,
+                    plazoAnios: Math.floor(globalSimulationData.length / 12),
+                    plazoMesesExtra: globalSimulationData.length % 12,
+                    aportacionMensual: parseFormattedNumber(document.getElementById('aportacionFija').value) || 0,
+                    interesTotal: interesTotalCombinado,
+                    inversionTotal: inversionTotalReal,
+                    ahorroPorAportaciones: parseFormattedNumber(document.getElementById('interesAhorrado').textContent.replace(/[$,]/g, '')),
+                    recuperacionFiscal: recuperacionFiscalTotal,
+                    costoNeto: costoNetoFinal,
+                    tieneRecursosSuficientes: tieneFondos, // Corregido para usar la validación correcta
+                    capacidadFinanciera: {
+                        ingresosTotales: parseFormattedNumber(document.getElementById('ingresoMensual').value) + parseFormattedNumber(document.getElementById('otrosIngresos').value),
+                        gastosMensuales: parseFormattedNumber(document.getElementById('gastosMensuales').value),
+                        disponibleMensual: (parseFormattedNumber(document.getElementById('ingresoMensual').value) + parseFormattedNumber(document.getElementById('otrosIngresos').value)) - parseFormattedNumber(document.getElementById('gastosMensuales').value),
+                        pagoMensualEstimado: pagoMensualEstimado,
+                        restante: ((parseFormattedNumber(document.getElementById('ingresoMensual').value) + parseFormattedNumber(document.getElementById('otrosIngresos').value)) - parseFormattedNumber(document.getElementById('gastosMensuales').value)) - pagoMensualEstimado
+                    }
+                };
+                
+                // --- FIN DEL CÓDIGO CORREGIDO ---
+                
+                savedScenarios.push(scenario);
+                updateScenarioComparison();
+                updateRentVsCompraScenarios();
+                
+                alert('Escenario guardado exitosamente');
+            });
+
+            function generateComparisonScenarios() {
+                // Generate two automatic scenarios for comparison
+                const montoCredito = parseFormattedNumber(document.getElementById('montoCredito').value);
+                const valorPropiedad = parseFormattedNumber(document.getElementById('valorPropiedad').value);
+                const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
+                const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
+                const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
+                const tasaISR = parseFloat(document.getElementById('tasaISR').value);
+                
+                const initialParams = {
+                    montoCredito,
+                    tasaMensual: tasaAnual / 12,
+                    aportacionPatronal,
+                    FPP: FPP
+                };
+                
+                updateScenarioComparison();
+                updateRentVsCompraScenarios();
+            }
+
+            function updateScenarioComparison() {
+                const container = document.getElementById('scenariosContainer');
+                container.innerHTML = '';
+                
+                if (savedScenarios.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500">No hay escenarios guardados aún.</p>';
+                    return;
+                }
+                
+                savedScenarios.forEach((scenario, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'scenario-card border rounded-lg p-4 bg-gray-50';
+                    
+                    // Determine best scenario - SOLO entre los que tienen recursos suficientes
+                    const escenariosViables = savedScenarios.filter(s => s.tieneRecursosSuficientes);
+                    const lowestCost = escenariosViables.length > 0 ? Math.min(...escenariosViables.map(s => s.costoNeto)) : Infinity;
+                    const isBest = scenario.tieneRecursosSuficientes && scenario.costoNeto === lowestCost;
+                    
+                    if (isBest) {
+                        card.classList.add('border-green-500', 'bg-green-50');
+                    } else if (!scenario.tieneRecursosSuficientes) {
+                        card.classList.add('border-red-500', 'bg-red-50');
+                    }
+                    
+                    card.innerHTML = `
+                        ${isBest ? '<div class="bg-green-600 text-white text-xs px-2 py-1 rounded mb-2 text-center">💰 MEJOR OPCIÓN</div>' : ''}
+                        ${!scenario.tieneRecursosSuficientes ? '<div class="bg-red-600 text-white text-xs px-2 py-1 rounded mb-2 text-center">⚠️ FONDOS INSUFICIENTES</div>' : ''}
+                        <h4 class="font-bold text-lg mb-2">${scenario.nombre}</h4>
+                        <p class="text-xs text-gray-500 mb-3">${scenario.fecha}</p>
+                        <div class="space-y-1 text-sm">
+                            <p><strong>Valor Propiedad:</strong> ${formatoMoneda(scenario.valorPropiedad)}</p>
+                            <p><strong>Crédito:</strong> ${formatoMoneda(scenario.montoCredito)}</p>
+                            <p><strong>Tasa:</strong> ${scenario.tasaInteres}%</p>
+                            <p><strong>Plazo:</strong> ${scenario.plazoAnios}a ${scenario.plazoMesesExtra}m</p>
+                            <p><strong>Aportación Mensual:</strong> ${formatoMoneda(scenario.aportacionMensual)}</p>
+                            <p><strong>Total Intereses:</strong> ${formatoMoneda(scenario.interesTotal)}</p>
+                            <p class="text-orange-600"><strong>Ahorro por Aportaciones:</strong> ${formatoMoneda(scenario.ahorroPorAportaciones)}</p>
+                            <p class="text-green-600"><strong>Beneficio Fiscal:</strong> ${formatoMoneda(scenario.recuperacionFiscal)}</p>
+                            <p class="text-lg font-bold text-blue-600"><strong>Inversión Total:</strong> ${formatoMoneda(scenario.inversionTotal)}</p>
+                            <p class="text-lg font-bold text-purple-600"><strong>Costo Neto Final:</strong> ${formatoMoneda(scenario.costoNeto)}</p>
+                        </div>
+                        <div class="mt-3 p-3 bg-blue-50 border border-blue-200 rounded">
+                            <h5 class="font-semibold text-xs mb-2 text-blue-800">💵 Capacidad Financiera Mensual</h5>
+                            <div class="text-xs space-y-1">
+                                <div class="flex justify-between">
+                                    <span>Ingresos Totales:</span>
+                                    <span class="font-semibold">${scenario.capacidadFinanciera ? formatoMoneda(scenario.capacidadFinanciera.ingresosTotales) : '$0'}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>(-) Gastos Recurrentes:</span>
+                                    <span class="font-semibold text-red-600">${scenario.capacidadFinanciera ? formatoMoneda(scenario.capacidadFinanciera.gastosMensuales) : '$0'}</span>
+                                </div>
+                                <div class="flex justify-between border-t pt-1">
+                                    <span>Disponible Mensual:</span>
+                                    <span class="font-bold text-green-600">${scenario.capacidadFinanciera ? formatoMoneda(scenario.capacidadFinanciera.disponibleMensual) : '$0'}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>(-) Pago Hipoteca Estimado:</span>
+                                    <span class="font-semibold text-blue-600">${scenario.capacidadFinanciera ? formatoMoneda(scenario.capacidadFinanciera.pagoMensualEstimado) : '$0'}</span>
+                                </div>
+                                <div class="flex justify-between border-t pt-1">
+                                    <span class="font-bold">Restante:</span>
+                                    <span class="font-bold ${scenario.capacidadFinanciera && scenario.capacidadFinanciera.restante < 0 ? 'text-red-600' : scenario.capacidadFinanciera && scenario.capacidadFinanciera.restante < 5000 ? 'text-yellow-600' : 'text-green-600'}">${scenario.capacidadFinanciera ? formatoMoneda(scenario.capacidadFinanciera.restante) : '$0'}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 p-2 bg-gray-100 rounded text-xs">
+                            ${!scenario.tieneRecursosSuficientes ? 
+                            `<span class="text-red-600 font-bold">⚠️ FONDOS INSUFICIENTES - No viable</span>` :
+                            scenario.costoNeto > lowestCost ? 
+                            `<span class="text-red-600">Pagas ${formatoMoneda(scenario.costoNeto - lowestCost)} más que la mejor opción</span>` : 
+                            `<span class="text-green-600">¡Esta es tu mejor opción!</span>`}
+                        </div>
+                        <button class="mt-3 text-red-600 text-sm" onclick="removeScenario(${index})">Eliminar</button>
+                        <button class="mt-2 text-blue-600 text-sm ml-3" onclick="editScenario(${index})">Editar Detalles</button>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+
+            window.removeScenario = function(index) {
+                savedScenarios.splice(index, 1);
+                updateScenarioComparison();
+                updateRentVsCompraScenarios();
+            };
+
+            window.editScenario = function(index) {
+                const scenario = savedScenarios[index];
+                const newName = prompt('Nuevo nombre del escenario:', scenario.nombre);
+                if (newName) {
+                    scenario.nombre = newName;
+                    updateScenarioComparison();
+                    updateRentVsCompraScenarios();
+                }
+            };
+
+            function drawScenarioComparisonChart() {
+                if (savedScenarios.length < 2) return;
+                
+                if (scenarioComparisonChart) scenarioComparisonChart.destroy();
+                
+                const ctx = document.getElementById('scenarioComparisonChart').getContext('2d');
+                const sortedScenarios = [...savedScenarios].sort((a, b) => a.costoNeto - b.costoNeto);
+                
+                scenarioComparisonChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: sortedScenarios.map(s => s.nombre),
+                        datasets: [
+                            {
+                                label: 'Inversión Total',
+                                data: sortedScenarios.map(s => s.inversionTotal),
+                                backgroundColor: '#3B82F6'
+                            },
+                            {
+                                label: 'Beneficio Fiscal',
+                                data: sortedScenarios.map(s => -s.recuperacionFiscal),
+                                backgroundColor: '#10B981'
+                            },
+                            {
+                                label: 'Costo Neto',
+                                data: sortedScenarios.map(s => s.costoNeto),
+                                backgroundColor: '#8B5CF6'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            title: {
+                                display: true,
+                                text: 'Comparación de Escenarios (Ordenados por Costo Neto)'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                ticks: {
+                                    callback: function(value) {
+                                        return formatoMoneda(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // --- RENT VS BUY COMPARISON ---
+            function updateRentVsCompraScenarios() {
+                const select = document.getElementById('escenarioComparacion');
+                select.innerHTML = '<option value="actual">Escenario Actual</option>';
+                
+                savedScenarios.forEach((scenario, index) => {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = scenario.nombre;
+                    select.appendChild(option);
+                });
+            }
+
+            document.getElementById('calcularRentaVsCompraBtn').addEventListener('click', () => {
+                const rentaMensual = parseFormattedNumber(document.getElementById('rentaMensual').value);
+                const incrementoAnual = parseFormattedNumber(document.getElementById('incrementoRenta').value) / 100;
+                const anosComparacion = parseInt(document.getElementById('anosComparacion').value);
+                const escenarioSeleccionado = document.getElementById('escenarioComparacion').value;
+                
+                // Calculate accumulated rent
+                let totalRenta = 0;
+                let rentaActual = rentaMensual;
+                const rentasPorAno = [];
+                
+                for (let ano = 1; ano <= anosComparacion; ano++) {
+                    const rentaAnual = rentaActual * 12;
+                    totalRenta += rentaAnual;
+                    rentasPorAno.push(totalRenta);
+                    rentaActual *= (1 + incrementoAnual);
+                }
+                
+                // Get purchase cost based on selected scenario
+                let costoTotalCompra = 0;
+                let costoConISR = 0;
+                let valorPropiedad = 0;
+                
+                if (escenarioSeleccionado === 'actual') {
+                    // Use current simulation values
+                    costoTotalCompra = parseFormattedNumber(document.getElementById('estadoTotalInvertido').textContent.replace(/[$,]/g, '')) || 0;
+                    costoConISR = parseFormattedNumber(document.getElementById('estadoTotalNeto').textContent.replace(/[$,]/g, '')) || 0;
+                    valorPropiedad = parseFormattedNumber(document.getElementById('valorPropiedad').value);
+                } else {
+                    // Use saved scenario
+                    const scenario = savedScenarios[parseInt(escenarioSeleccionado)];
+                    if (scenario) {
+                        costoTotalCompra = scenario.inversionTotal;
+                        costoConISR = scenario.costoNeto;
+                        valorPropiedad = scenario.valorPropiedad;
+                    }
+                }
+                
+                // Update results
+                document.getElementById('totalRentaAcumulada').textContent = formatoMoneda(totalRenta);
+                document.getElementById('costoTotalCompra').textContent = formatoMoneda(costoTotalCompra);
+                document.getElementById('costoConISRCompra').textContent = formatoMoneda(costoConISR);
+                
+                const diferencia = totalRenta - costoConISR;
+                const diffElement = document.getElementById('diferenciaRentaCompra');
+                const recomendacion = document.getElementById('recomendacionRentaCompra');
+                
+                diffElement.textContent = formatoMoneda(Math.abs(diferencia));
+                
+                // Calcular costo real considerando patrimonio
+                const costoRealRenta = totalRenta; // Todo se pierde
+                const costoRealCompra = costoConISR - valorPropiedad; // Resta el patrimonio
+                const ahorroReal = costoRealRenta - costoRealCompra;
+                
+                if (diferencia > 0) {
+                    diffElement.className = 'font-bold text-lg text-green-600';
+                    recomendacion.className = 'mt-3 p-3 rounded text-sm font-semibold text-center bg-green-100 text-green-800';
+                    recomendacion.innerHTML = `
+                        ✅ <strong>CONVIENE COMPRAR</strong><br>
+                        Ahorras ${formatoMoneda(diferencia)} comparado con rentar<br>
+                        <span class="text-xs">Además, al final tendrás un patrimonio de ${formatoMoneda(valorPropiedad)}</span>
+                    `;
+                } else {
+                    diffElement.className = 'font-bold text-lg text-red-600';
+                    recomendacion.className = 'mt-3 p-3 rounded text-sm font-semibold text-center bg-yellow-100 text-yellow-800';
+                    recomendacion.innerHTML = `
+                        ⚠️ <strong>EVALÚA TU DECISIÓN</strong><br>
+                        Comprar cuesta ${formatoMoneda(Math.abs(diferencia))} más que rentar<br>
+                        <span class="text-xs">Pero construyes patrimonio de ${formatoMoneda(valorPropiedad)}</span>
+                    `;
+                }
+                
+                // ANÁLISIS COMPLETO - Usando el contenedor correcto
+                const analisisContainer = document.getElementById('analisisCompletoContainer');
+                analisisContainer.classList.remove('hidden'); // Hacemos visible el contenedor
+                
+                // Generamos el contenido del análisis
+                analisisContainer.innerHTML = `
+                <div class="p-6 bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl border-2 border-blue-200">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">📈 Análisis Completo y Consejos Clave</h3>
+                    
+                    <div class="bg-white rounded-lg p-4 mb-6 shadow">
+                        <h4 class="font-bold text-center mb-3 text-gray-700">Comparación Final (${anosComparacion} años)</h4>
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="p-2 text-left">Concepto</th>
+                                    <th class="p-2 text-right">Rentar</th>
+                                    <th class="p-2 text-right">Comprar</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-t">
+                                    <td class="p-2 font-semibold">Dinero Gastado (${anosComparacion} años)</td>
+                                    <td class="p-2 text-right">${formatoMoneda(totalRenta)}</td>
+                                    <td class="p-2 text-right">${formatoMoneda(costoConISR)} (con beneficio fiscal)</td>
+                                </tr>
+                                <tr class="border-t bg-blue-50">
+                                    <td class="p-2 font-semibold">Activo al Final (${anosComparacion} años)</td>
+                                    <td class="p-2 text-right text-red-600 font-bold">$0</td>
+                                    <td class="p-2 text-right text-green-600 font-bold">${formatoMoneda(valorPropiedad)}</td>
+                                </tr>
+                                <tr class="border-t">
+                                    <td class="p-2 font-bold text-purple-700">Costo Real de Vivienda</td>
+                                    <td class="p-2 text-right font-bold">${formatoMoneda(costoRealRenta)}<br><span class="text-xs text-gray-500">Dinero que no volverás a ver</span></td>
+                                    <td class="p-2 text-right font-bold text-green-600">${formatoMoneda(costoRealCompra)}<br><span class="text-xs text-gray-500">(Gastado - Patrimonio)</span></td>
+                                </tr>
+                                <tr class="border-t bg-green-50">
+                                    <td class="p-2 font-bold">Ventaja Real de Comprar</td>
+                                    <td class="p-2 text-right">-</td>
+                                    <td class="p-2 text-right font-bold text-green-700 text-lg">${formatoMoneda(ahorroReal)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <div class="text-2xl mb-2">🏠</div>
+                            <h5 class="font-bold text-sm mb-2 text-blue-700">Construcción de Patrimonio</h5>
+                            <p class="text-xs text-gray-600">Cada pago mensual aumenta tu patrimonio. La parte que va a capital se convierte en una inversión en tu propio activo. Al rentar, ese dinero se va por completo y nunca lo recuperas.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <div class="text-2xl mb-2">🛡️</div>
+                            <h5 class="font-bold text-sm mb-2 text-blue-700">Estabilidad y Control</h5>
+                            <p class="text-xs text-gray-600"><strong>Pagos fijos:</strong> Tu hipoteca no cambiará (si es tasa fija). La renta sube anualmente. <strong>Seguridad:</strong> Nadie puede pedirte la propiedad. <strong>Libertad:</strong> Personaliza tu hogar sin pedir permiso.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border-2 border-purple-300">
+                            <div class="text-2xl mb-2">📈</div>
+                            <h5 class="font-bold text-sm mb-2 text-purple-700">El Costo de Esperar (Plusvalía)</h5>
+                            <p class="text-xs text-gray-600">"Ahorrar para comprar de contado" puede ser una trampa. La casa que hoy vale <strong>${formatoMoneda(valorPropiedad)}</strong> podría costar el doble en 10 años. Un crédito <strong>congela el precio de hoy</strong> y usa la plusvalía a tu favor, no en tu contra.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border-2 border-red-300">
+                            <div class="text-2xl mb-2">⚠️</div>
+                            <h5 class="font-bold text-sm mb-2 text-red-700">El Riesgo de Sobrecargarte</h5>
+                            <p class="text-xs text-gray-600">Comprar no debe destruir tu calidad de vida. Si no puedes pagar, <strong>puedes perder la propiedad y tu inversión</strong>. Asegúrate de tener finanzas estables y un presupuesto que te permita vivir cómodamente.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <h5 class="font-bold text-sm mb-2 text-yellow-800">💡 ¿Cuándo es mejor rentar?</h5>
+                        <div class="text-xs text-gray-700 space-y-2">
+                           <p>Rentar no es "perder dinero", es pagar por <strong>flexibilidad</strong>. Conviene si no estás seguro de vivir a largo plazo en un lugar, o si tienes un plan de inversión que te genere más rendimiento que el patrimonio de una casa.</p>
+                           <p><strong>La pregunta clave es:</strong> ¿Priorizas la flexibilidad y bajo compromiso de rentar o la seguridad y construcción de un patrimonio a largo plazo?</p>
+                        </div>
+                    </div>
+                </div>
+                `;
+                
+                // Compare with all scenarios
+                const todosContainer = document.getElementById('todosEscenariosComparacion');
+                todosContainer.innerHTML = '';
+                
+                savedScenarios.forEach(scenario => {
+                    const diff = totalRenta - scenario.costoNeto;
+                    const card = document.createElement('div');
+                    card.className = 'p-3 border rounded-lg ' + (diff > 0 ? 'bg-green-50 border-green-300' : 'bg-yellow-50 border-yellow-300');
+                    card.innerHTML = `
+                        <h5 class="font-semibold text-sm">${scenario.nombre}</h5>
+                        <p class="text-xs mt-1">Diferencia: <span class="font-bold ${diff > 0 ? 'text-green-600' : 'text-red-600'}">${formatoMoneda(Math.abs(diff))}</span></p>
+                        <p class="text-xs">${diff > 0 ? '✅ Conviene comprar' : '⚠️ Rentar es más económico'}</p>
+                    `;
+                    todosContainer.appendChild(card);
+                });
+                
+                // Draw comparison chart
+                if (rentaVsCompraChart) rentaVsCompraChart.destroy();
+                
+                const ctx = document.getElementById('rentaVsCompraChart').getContext('2d');
+                const labels = [];
+                for (let i = 1; i <= anosComparacion; i++) {
+                    labels.push(`Año ${i}`);
+                }
+                
+                // Calculate purchase costs over time
+                const compraCostsOverTime = [];
+                const plazoAnios = globalSimulationData.length / 12;
+                for (let i = 1; i <= anosComparacion; i++) {
+                    const proporcion = Math.min(i / plazoAnios, 1);
+                    compraCostsOverTime.push(costoConISR * proporcion);
+                }
+                
+                rentaVsCompraChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Costo Acumulado de Renta',
+                                data: rentasPorAno,
+                                borderColor: '#EF4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                fill: true
+                            },
+                            {
+                                label: 'Inversión Acumulada en Compra (con beneficio fiscal)',
+                                data: compraCostsOverTime,
+                                borderColor: '#10B981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                fill: true
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Comparación: Renta vs Compra a lo largo del tiempo'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                ticks: {
+                                    callback: function(value) {
+                                        return formatoMoneda(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+
+            // Initialize on load
+            calcularPlazoMaximo();
+            validarRecursosIniciales();
+            actualizarCapacidadFinanciera();
+        });
+    </script>
+</body>
+</html>
+                

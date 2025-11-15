@@ -385,6 +385,20 @@
                         Estrategia de Pagos
                     </h2>
                     <div class="p-4 border rounded-lg bg-gray-50">
+                        <!-- Fecha de inicio del crédito -->
+                        <div class="mb-4 p-3 bg-blue-50 rounded-lg">
+                            <label for="fechaInicio" class="block text-sm font-medium text-gray-700 mb-2">
+                                Fecha de Inicio del Crédito
+                                <span class="tooltip">
+                                    <svg class="tooltip-icon inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="tooltiptext">Esta fecha determina el punto de partida para el cálculo de interés diario y los pagos bimestrales.</span>
+                                </span>
+                            </label>
+                            <input type="date" id="fechaInicio" class="mt-1 block w-full bg-white border-gray-300 rounded-lg shadow-sm p-3">
+                        </div>
+
                         <div class="flex flex-col space-y-2 mb-4">
                             <label class="flex items-center"><input type="radio" name="strategy" value="original" class="mr-2">Simular mi Crédito Original</label>
                             <label class="flex items-center"><input type="radio" name="strategy" value="aporte" checked class="mr-2">Definir Aportación Mensual</label>
@@ -419,6 +433,17 @@
                             <p class="text-xs text-gray-500 mb-2">Se sumarán a tu aportación mensual en el mes que indiques.</p>
                         </div>
                         <button id="addVariableBtn" class="text-sm text-blue-600 hover:text-blue-800 font-semibold">+ Añadir aportación única</button>
+
+                        <hr class="my-4">
+                        <!-- Aportaciones Voluntarias por Fecha -->
+                        <div class="p-3 bg-green-50 rounded-lg">
+                            <h4 class="font-semibold text-gray-800 mb-2">💰 Aportaciones Voluntarias (por Fecha)</h4>
+                            <p class="text-xs text-gray-500 mb-3">Simula pagos adicionales en fechas específicas para ver el impacto de pagar por día o semana.</p>
+                            <div id="aportacionesVoluntarias" class="space-y-2">
+                                <!-- Las aportaciones voluntarias se agregarán aquí dinámicamente -->
+                            </div>
+                            <button id="addAportacionVoluntariaBtn" class="mt-2 text-sm bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">+ Agregar Pago Voluntario</button>
+                        </div>
                     </div>
 
                     <!-- Resumen de Capacidad Financiera -->
@@ -691,6 +716,58 @@
 
 
 
+                        <!-- Módulo de Comparación de Escenarios -->
+                        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-6 rounded-2xl shadow-xl">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h2 class="text-2xl font-bold">📊 Comparación de Escenarios</h2>
+                                    <p class="text-sm opacity-90 mt-1">Compara el impacto de diferentes estrategias de pago</p>
+                                </div>
+                                <button id="generarComparacionBtn" class="bg-white text-purple-600 px-6 py-3 rounded-lg hover:bg-purple-50 transition-all font-bold shadow-md">
+                                    Generar Comparación
+                                </button>
+                            </div>
+                            <div id="comparacionEscenarios" class="hidden mt-6">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <!-- Escenario 1: Ideal (Mensual) -->
+                                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                                        <h4 class="font-bold text-lg mb-2">📅 Ideal (Mensual)</h4>
+                                        <p class="text-xs opacity-80 mb-3">Pagos patronales mensuales</p>
+                                        <div class="space-y-1 text-sm">
+                                            <div class="flex justify-between"><span>Plazo:</span><span id="idealPlazo" class="font-bold">-</span></div>
+                                            <div class="flex justify-between"><span>Intereses:</span><span id="idealIntereses" class="font-bold">-</span></div>
+                                            <div class="flex justify-between"><span>Total Pagado:</span><span id="idealTotal" class="font-bold">-</span></div>
+                                        </div>
+                                    </div>
+                                    <!-- Escenario 2: Real (Bimestral) -->
+                                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                                        <h4 class="font-bold text-lg mb-2">📆 Real (Bimestral)</h4>
+                                        <p class="text-xs opacity-80 mb-3">Pagos patronales cada 2 meses</p>
+                                        <div class="space-y-1 text-sm">
+                                            <div class="flex justify-between"><span>Plazo:</span><span id="realPlazo" class="font-bold">-</span></div>
+                                            <div class="flex justify-between"><span>Intereses:</span><span id="realIntereses" class="font-bold">-</span></div>
+                                            <div class="flex justify-between"><span>Total Pagado:</span><span id="realTotal" class="font-bold">-</span></div>
+                                            <div class="flex justify-between text-yellow-300"><span>vs Ideal:</span><span id="realDiferencia" class="font-bold">-</span></div>
+                                        </div>
+                                    </div>
+                                    <!-- Escenario 3: Estrategia (Personalizado) -->
+                                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                                        <h4 class="font-bold text-lg mb-2">🎯 Tu Estrategia</h4>
+                                        <p class="text-xs opacity-80 mb-3">Con tus aportaciones voluntarias</p>
+                                        <div class="space-y-1 text-sm">
+                                            <div class="flex justify-between"><span>Plazo:</span><span id="estrategiaPlazo" class="font-bold">-</span></div>
+                                            <div class="flex justify-between"><span>Intereses:</span><span id="estrategiaIntereses" class="font-bold">-</span></div>
+                                            <div class="flex justify-between"><span>Total Pagado:</span><span id="estrategiaTotal" class="font-bold">-</span></div>
+                                            <div class="flex justify-between text-green-300"><span>Ahorro vs Real:</span><span id="estrategiaAhorro" class="font-bold">-</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-4 p-3 bg-white/10 rounded-lg text-sm">
+                                    <p><strong>💡 Conclusión:</strong> <span id="conclusionComparacion">Genera la comparación para ver el análisis detallado.</span></p>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="bg-white p-6 rounded-2xl shadow-lg">
                             <div class="flex justify-between items-center mb-4">
                                 <h3 class="text-2xl font-bold">Tu Nuevo Plan de Pagos (Interactivo)</h3>
@@ -736,9 +813,11 @@
                                             <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Pago (Nómina)</th>
                                             <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Aport. Patrón</th>
                                             <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Aport. Extra</th>
-                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Interés</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Pagos Volunt.</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Interés Diario</th>
                                             <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">FPP</th>
-                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Amortización</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Capitalizado</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Abono a Capital</th>
                                             <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Saldo Final</th>
                                         </tr>
                                     </thead>
@@ -843,6 +922,10 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            // Establecer fecha de inicio por defecto (hoy)
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fechaInicio').value = today;
+
             // --- GLOBAL STATE ---
             let globalSimulationData = [];
             let savedScenarios = [];
@@ -1322,6 +1405,106 @@
                 document.getElementById('aportacionesVariablesCont').appendChild(div);
             });
 
+            // Event listener para aportaciones voluntarias
+            document.getElementById('addAportacionVoluntariaBtn').addEventListener('click', () => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center space-x-2 mb-2';
+                div.innerHTML = `
+                    <input type="date" class="voluntaria-fecha w-1/2 border-gray-300 rounded-lg shadow-sm p-2 text-sm">
+                    <input type="text" placeholder="Monto" class="voluntaria-monto w-1/2 border-gray-300 rounded-lg shadow-sm p-2 text-sm">
+                    <button class="remove-voluntaria text-red-600 font-bold text-lg hover:bg-red-100 rounded px-2">×</button>
+                `;
+                const montoInput = div.querySelector('.voluntaria-monto');
+                montoInput.addEventListener('input', applyFormatting);
+                div.querySelector('.remove-voluntaria').addEventListener('click', () => div.remove());
+                document.getElementById('aportacionesVoluntarias').appendChild(div);
+            });
+
+            // Event listener para generar comparación de escenarios
+            document.getElementById('generarComparacionBtn').addEventListener('click', () => {
+                const montoCredito = parseFormattedNumber(montoCreditoInput.value);
+                const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
+                const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
+                const fechaInicio = document.getElementById('fechaInicio').value || new Date().toISOString().split('T')[0];
+                const ingresoMensual = parseFormattedNumber(document.getElementById('ingresoMensual').value) || 50000;
+                const salarioBimestral = (ingresoMensual * 0.05 * 2);
+                const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
+
+                // Recopilar aportaciones voluntarias
+                const aportacionesVoluntarias = [];
+                document.querySelectorAll('#aportacionesVoluntarias > div').forEach(div => {
+                    const fecha = div.querySelector('.voluntaria-fecha').value;
+                    const monto = parseFormattedNumber(div.querySelector('.voluntaria-monto').value);
+                    if (fecha && monto && monto > 0) {
+                        aportacionesVoluntarias.push({ fecha: fecha, monto: monto });
+                    }
+                });
+
+                // ESCENARIO 1: IDEAL (Pagos patronales mensuales)
+                const paramsIdeal = {
+                    montoCredito,
+                    tasaAnual,
+                    tasaMensual: tasaAnual / 12,
+                    aportacionPatronal: salarioBimestral / 2, // Mensual en lugar de bimestral
+                    FPP,
+                    salarioBimestral: salarioBimestral / 2, // Pago mensual
+                    fechaInicio
+                };
+                // Simular con pagos mensuales (modificamos la lógica para que siempre pague)
+                const resultIdeal = runFullSimulation(0, {}, { ...paramsIdeal, salarioBimestral: 999999 }, 480, []); // Forzar pago mensual
+
+                // ESCENARIO 2: REAL (Pagos patronales bimestrales)
+                const paramsReal = {
+                    montoCredito,
+                    tasaAnual,
+                    tasaMensual: tasaAnual / 12,
+                    aportacionPatronal,
+                    FPP,
+                    salarioBimestral,
+                    fechaInicio
+                };
+                const resultReal = runFullSimulation(0, {}, paramsReal, 480, []);
+
+                // ESCENARIO 3: ESTRATEGIA (Con aportaciones voluntarias)
+                const aportacionFija = parseFormattedNumber(document.getElementById('aportacionFija').value) || 0;
+                const aportacionesVariables = {};
+                document.querySelectorAll('#aportacionesVariablesCont > div').forEach(div => {
+                    const mes = div.querySelector('.variable-mes').value;
+                    const monto = parseFormattedNumber(div.querySelector('.variable-monto').value);
+                    if (mes && monto) aportacionesVariables[parseInt(mes)] = monto;
+                });
+                const resultEstrategia = runFullSimulation(aportacionFija, aportacionesVariables, paramsReal, 480, aportacionesVoluntarias);
+
+                // Mostrar resultados
+                document.getElementById('idealPlazo').textContent = `${Math.floor(resultIdeal.mes / 12)}a ${resultIdeal.mes % 12}m`;
+                document.getElementById('idealIntereses').textContent = formatoMoneda(resultIdeal.interesTotal);
+                document.getElementById('idealTotal').textContent = formatoMoneda(resultIdeal.totalPagado);
+
+                document.getElementById('realPlazo').textContent = `${Math.floor(resultReal.mes / 12)}a ${resultReal.mes % 12}m`;
+                document.getElementById('realIntereses').textContent = formatoMoneda(resultReal.interesTotal);
+                document.getElementById('realTotal').textContent = formatoMoneda(resultReal.totalPagado);
+                const diferenciaReal = resultReal.interesTotal - resultIdeal.interesTotal;
+                document.getElementById('realDiferencia').textContent = `+${formatoMoneda(diferenciaReal)}`;
+
+                document.getElementById('estrategiaPlazo').textContent = `${Math.floor(resultEstrategia.mes / 12)}a ${resultEstrategia.mes % 12}m`;
+                document.getElementById('estrategiaIntereses').textContent = formatoMoneda(resultEstrategia.interesTotal);
+                document.getElementById('estrategiaTotal').textContent = formatoMoneda(resultEstrategia.totalPagado);
+                const ahorroEstrategia = resultReal.interesTotal - resultEstrategia.interesTotal;
+                document.getElementById('estrategiaAhorro').textContent = formatoMoneda(ahorroEstrategia);
+
+                // Conclusión
+                let conclusion = `El escenario bimestral real te cuesta ${formatoMoneda(diferenciaReal)} más en intereses que el ideal mensual. `;
+                if (ahorroEstrategia > 0) {
+                    conclusion += `Con tu estrategia de aportaciones, ahorras ${formatoMoneda(ahorroEstrategia)} en intereses y reduces el plazo en ${resultReal.mes - resultEstrategia.mes} meses.`;
+                } else {
+                    conclusion += `Considera agregar aportaciones voluntarias para reducir el costo total.`;
+                }
+                document.getElementById('conclusionComparacion').textContent = conclusion;
+
+                // Mostrar sección
+                document.getElementById('comparacionEscenarios').classList.remove('hidden');
+            });
+
             simularBtn.addEventListener('click', () => {
                 if (!validateInputs()) return;
                 if (!validarRecursosIniciales()) {
@@ -1337,74 +1520,157 @@
                 setTimeout(runSimulation, 250);
             });
             
-            // --- SIMULATION CORE ---
+            // --- SIMULATION CORE CON INTERÉS DIARIO ---
             function getRetencionMensual(mes) {
-                // Ahora usa el valor ingresado por el usuario en lugar de valores hardcodeados
                 return parseFormattedNumber(document.getElementById('retencionNomina').value) || 7652.08;
             }
 
-            function runFullSimulation(aportacionFija, aportacionesVariables, initialParams, plazoMax = 480) {
-                const { montoCredito, tasaMensual, aportacionPatronal, FPP } = initialParams;
-                let saldoActual = montoCredito;
+            function runFullSimulation(aportacionFija, aportacionesVariables, initialParams, plazoMax = 480, aportacionesVoluntarias = []) {
+                const { montoCredito, tasaAnual, aportacionPatronal, FPP, salarioBimestral, fechaInicio } = initialParams;
+                let saldoInsoluto = montoCredito;
                 let mes = 0;
                 let interesTotal = 0;
                 let totalPagadoNomina = 0;
                 let totalPagadoPatron = 0;
                 let totalAportacionesExtra = 0;
                 let totalFPP = 0;
+                let totalCapitalizado = 0;
                 const simulationData = [];
+                const alertasCapitalizacion = [];
 
-                // Usar directamente plazoMax sin limitarlo nuevamente
+                // Convertir fecha de inicio
+                const fechaInicioDate = fechaInicio ? new Date(fechaInicio) : new Date();
+
+                // Usar directamente plazoMax
                 const maxPlazo = plazoMax;
 
-                while (saldoActual > 0.01 && mes < maxPlazo) {
+                while (saldoInsoluto > 0.01 && mes < maxPlazo) {
                     mes++;
-                    const saldoInicialMes = saldoActual;
+                    const saldoInicialMes = saldoInsoluto;
+
+                    // Calcular días del mes actual
+                    const mesActual = new Date(fechaInicioDate);
+                    mesActual.setMonth(mesActual.getMonth() + mes - 1);
+                    const diasEnMes = new Date(mesActual.getFullYear(), mesActual.getMonth() + 1, 0).getDate();
+
+                    // CÁLCULO DE INTERÉS DIARIO
+                    let interesesAcumuladosPorPagar = 0;
+                    let saldoDiario = saldoInicialMes;
+
+                    for (let dia = 1; dia <= diasEnMes; dia++) {
+                        const interesDiario = (saldoDiario * tasaAnual) / 365;
+                        interesesAcumuladosPorPagar += interesDiario;
+                    }
+
+                    // Determinar pagos del mes
                     const aportacionVariableMes = aportacionesVariables[mes] || 0;
                     const aportacionExtraTotal = aportacionFija + aportacionVariableMes;
                     const retencion = getRetencionMensual(mes);
-                    const interesMes = saldoInicialMes * tasaMensual;
-                    
-                    const amortizacion = (retencion - FPP) + aportacionPatronal + aportacionExtraTotal - interesMes;
-                    let pagoNominaMes = retencion;
-                    let pagoPatronMes = aportacionPatronal;
-                    
-                    saldoActual -= amortizacion;
-                    totalFPP += FPP;
-                    
-                    if (saldoActual < 0) {
-                        const ajuste = -saldoActual;
-                        pagoNominaMes -= ajuste;
-                        saldoActual = 0;
+
+                    // Pagos patronales bimestrales (mes par)
+                    let pagoPatronalMes = 0;
+                    if (mes % 2 === 0) {
+                        pagoPatronalMes = salarioBimestral;
                     }
 
-                    interesTotal += interesMes;
-                    totalPagadoNomina += pagoNominaMes;
-                    totalPagadoPatron += pagoPatronMes;
-                    totalAportacionesExtra += aportacionExtraTotal;
-
-                    simulationData.push({
-                        mes, 
-                        saldoInicial: saldoInicialMes, 
-                        retencion: pagoNominaMes, 
-                        aportacionPatronal: pagoPatronMes,
-                        aportacionExtra: aportacionExtraTotal, 
-                        interes: interesMes, 
-                        fpp: FPP,
-                        amortizacion,
-                        saldoFinal: saldoActual
+                    // Agregar pagos voluntarios del mes
+                    let pagosVoluntariosMes = 0;
+                    aportacionesVoluntarias.forEach(aportacion => {
+                        const fechaPago = new Date(aportacion.fecha);
+                        const mesPago = Math.floor((fechaPago - fechaInicioDate) / (1000 * 60 * 60 * 24 * 30)) + 1;
+                        if (mesPago === mes) {
+                            pagosVoluntariosMes += aportacion.monto;
+                        }
                     });
+
+                    // TOTAL DISPONIBLE PARA PAGAR
+                    let montoDisponible = retencion + pagoPatronalMes + aportacionExtraTotal + pagosVoluntariosMes;
+
+                    // ORDEN DE APLICACIÓN DE PAGOS
+                    let pagoASeguridades = 0;
+                    let pagoAIntereses = 0;
+                    let pagoACapital = 0;
+                    let capitalizado = 0;
+
+                    // 1. Primero: Seguros y Comisiones (FPP)
+                    if (montoDisponible >= FPP) {
+                        pagoASeguridades = FPP;
+                        montoDisponible -= FPP;
+                    } else {
+                        pagoASeguridades = montoDisponible;
+                        montoDisponible = 0;
+                    }
+
+                    // 2. Segundo: Intereses Acumulados
+                    if (montoDisponible >= interesesAcumuladosPorPagar) {
+                        pagoAIntereses = interesesAcumuladosPorPagar;
+                        montoDisponible -= interesesAcumuladosPorPagar;
+                    } else {
+                        pagoAIntereses = montoDisponible;
+                        montoDisponible = 0;
+
+                        // CAPITALIZACIÓN EXCEPCIONAL (Concepto 7057 Infonavit)
+                        const interesNoPagado = interesesAcumuladosPorPagar - pagoAIntereses;
+                        saldoInsoluto += interesNoPagado;
+                        capitalizado = interesNoPagado;
+                        totalCapitalizado += capitalizado;
+
+                        alertasCapitalizacion.push({
+                            mes: mes,
+                            montoCapitalizado: capitalizado,
+                            razon: `Pago insuficiente para cubrir seguros e intereses`
+                        });
+                    }
+
+                    // 3. Tercero: Abono a Capital
+                    if (montoDisponible > 0) {
+                        pagoACapital = Math.min(montoDisponible, saldoInsoluto);
+                        saldoInsoluto -= pagoACapital;
+                    }
+
+                    // Acumular totales
+                    interesTotal += interesesAcumuladosPorPagar;
+                    totalPagadoNomina += retencion;
+                    totalPagadoPatron += pagoPatronalMes;
+                    totalAportacionesExtra += aportacionExtraTotal + pagosVoluntariosMes;
+                    totalFPP += pagoASeguridades;
+
+                    // Guardar datos de simulación
+                    simulationData.push({
+                        mes,
+                        saldoInicial: saldoInicialMes,
+                        retencion: retencion,
+                        aportacionPatronal: pagoPatronalMes,
+                        aportacionExtra: aportacionExtraTotal,
+                        pagosVoluntarios: pagosVoluntariosMes,
+                        interes: interesesAcumuladosPorPagar,
+                        fpp: pagoASeguridades,
+                        pagoAIntereses: pagoAIntereses,
+                        pagoACapital: pagoACapital,
+                        capitalizado: capitalizado,
+                        amortizacion: pagoACapital,
+                        saldoFinal: saldoInsoluto
+                    });
+
+                    // Salir si la deuda se pagó
+                    if (saldoInsoluto <= 0.01) {
+                        saldoInsoluto = 0;
+                        break;
+                    }
                 }
+
                 const totalPagado = totalPagadoNomina + totalPagadoPatron + totalAportacionesExtra;
-                return { 
-                    simulationData, 
-                    mes, 
-                    interesTotal, 
-                    totalPagado, 
-                    totalPagadoNomina, 
-                    totalPagadoPatron, 
+                return {
+                    simulationData,
+                    mes,
+                    interesTotal,
+                    totalPagado,
+                    totalPagadoNomina,
+                    totalPagadoPatron,
                     totalAportacionesExtra,
-                    totalFPP 
+                    totalFPP,
+                    totalCapitalizado,
+                    alertasCapitalizacion
                 };
             }
 
@@ -1415,7 +1681,7 @@
 
                 for(let i = 0; i < 30; i++) {
                     mid = (low + high) / 2;
-                    const { mes } = runFullSimulation(mid, {}, initialParams);
+                    const { mes } = runFullSimulation(mid, {}, initialParams, 480, []);
                     if (mes > targetMonths) low = mid;
                     else high = mid;
                 }
@@ -1486,22 +1752,28 @@
                 const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
                 const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
                 const aportacionFijaActual = parseFormattedNumber(document.getElementById('aportacionFija').value) || 0;
-                
+                const fechaInicio = document.getElementById('fechaInicio').value || new Date().toISOString().split('T')[0];
+                const ingresoMensual = parseFormattedNumber(document.getElementById('ingresoMensual').value) || 50000;
+                const salarioBimestral = (ingresoMensual * 0.05 * 2);
+
                 // Simular con aportaciones anuales de la devolución
                 const aportacionesConDevolucion = {};
                 for (let mes = 12; mes <= 480; mes += 12) {
                     aportacionesConDevolucion[mes] = deduccion.recuperacionAnual;
                 }
-                
+
                 const initialParams = {
                     montoCredito,
+                    tasaAnual: tasaAnual,
                     tasaMensual: tasaAnual / 12,
                     aportacionPatronal,
-                    FPP: FPP
+                    FPP: FPP,
+                    salarioBimestral: salarioBimestral,
+                    fechaInicio: fechaInicio
                 };
-                
+
                 // Simular con las aportaciones fijas actuales + devoluciones
-                const resultConDevolucion = runFullSimulation(aportacionFijaActual, aportacionesConDevolucion, initialParams);
+                const resultConDevolucion = runFullSimulation(aportacionFijaActual, aportacionesConDevolucion, initialParams, 480, []);
                 const mesesAhorrados = plazoMeses - resultConDevolucion.mes;
                 
                 document.getElementById('plazoReducido').textContent = mesesAhorrados > 0 ? mesesAhorrados : '0';
@@ -1550,18 +1822,26 @@
 
             function runSimulation() {
                 calcularPlazoMaximo(); // Update max term before simulation
-                
+
                 const strategy = document.querySelector('input[name="strategy"]:checked').value;
                 const montoCredito = parseFormattedNumber(montoCreditoInput.value);
                 const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
                 const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
                 const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
-                
+                const fechaInicio = document.getElementById('fechaInicio').value || new Date().toISOString().split('T')[0];
+
+                // Calcular salario bimestral (5% del salario del trabajador cada 2 meses)
+                const ingresoMensual = parseFormattedNumber(document.getElementById('ingresoMensual').value) || 50000;
+                const salarioBimestral = (ingresoMensual * 0.05 * 2);
+
                 const initialParams = {
-                    montoCredito, 
-                    tasaMensual: tasaAnual / 12, 
-                    aportacionPatronal, 
-                    FPP: FPP
+                    montoCredito,
+                    tasaAnual: tasaAnual,
+                    tasaMensual: tasaAnual / 12,
+                    aportacionPatronal,
+                    FPP: FPP,
+                    salarioBimestral: salarioBimestral,
+                    fechaInicio: fechaInicio
                 };
 
                 let aportacionFija = 0;
@@ -1573,11 +1853,20 @@
                     const monto = parseFormattedNumber(div.querySelector('.variable-monto').value);
                     if (mes && monto) aportacionesVariables[parseInt(mes)] = monto;
                 });
-                
+
+                // Recopilar aportaciones voluntarias
+                const aportacionesVoluntarias = [];
+                document.querySelectorAll('#aportacionesVoluntarias > div').forEach(div => {
+                    const fecha = div.querySelector('.voluntaria-fecha').value;
+                    const monto = parseFormattedNumber(div.querySelector('.voluntaria-monto').value);
+                    if (fecha && monto && monto > 0) {
+                        aportacionesVoluntarias.push({ fecha: fecha, monto: monto });
+                    }
+                });
+
                 if (strategy === 'original') {
                     const plazoOriginalAnios = parseFloat(document.getElementById('plazoOriginal').value) || 16.5;
                     plazoMax = Math.round(plazoOriginalAnios * 12);
-                    // Validar pero NO bloquear
                     validarYAdvertirPlazo(plazoOriginalAnios);
                     aportacionFija = 0;
                 } else if (strategy === 'aporte') {
@@ -1588,19 +1877,45 @@
                     const targetMonths = (anios * 12) + meses;
                     if (targetMonths > 0) {
                         validarYAdvertirPlazo(anios + (meses / 12));
-                        plazoMax = targetMonths; // IMPORTANTE: Actualizar plazoMax con el objetivo del usuario
+                        plazoMax = targetMonths;
                         aportacionFija = findRequiredContribution(targetMonths, initialParams);
                         document.getElementById('aportacionFija').value = formatNumber(aportacionFija.toFixed(2));
                     }
                 }
-                
-                const result = runFullSimulation(aportacionFija, aportacionesVariables, initialParams, plazoMax);
+
+                const result = runFullSimulation(aportacionFija, aportacionesVariables, initialParams, plazoMax, aportacionesVoluntarias);
                 globalSimulationData = result.simulationData;
                 renderTableAndSummaries(result);
             }
 
             function renderTableAndSummaries(result) {
-                const { mes: finalMes, interesTotal: finalInteres, totalPagadoNomina, totalPagadoPatron, totalAportacionesExtra, totalFPP } = result;
+                const { mes: finalMes, interesTotal: finalInteres, totalPagadoNomina, totalPagadoPatron, totalAportacionesExtra, totalFPP, totalCapitalizado, alertasCapitalizacion } = result;
+
+                // Mostrar alertas de capitalización si existen
+                if (alertasCapitalizacion && alertasCapitalizacion.length > 0) {
+                    let alertaHTML = '<div class="alert-insufficient p-4 rounded-lg mb-6"><h5 class="font-bold text-lg mb-2">⚠️ ALERTA: CAPITALIZACIÓN DE INTERESES</h5>';
+                    alertaHTML += '<p class="text-sm mb-2">Tu deuda está creciendo porque tus pagos no cubren los intereses y seguros.</p>';
+                    alertaHTML += '<div class="text-xs mt-3 bg-white/50 p-2 rounded"><strong>Detalles:</strong><ul class="list-disc ml-5 mt-1">';
+                    alertasCapitalizacion.slice(0, 5).forEach(alerta => {
+                        alertaHTML += `<li>Mes ${alerta.mes}: Se capitalizaron ${formatoMoneda(alerta.montoCapitalizado)} - ${alerta.razon}</li>`;
+                    });
+                    if (alertasCapitalizacion.length > 5) {
+                        alertaHTML += `<li>... y ${alertasCapitalizacion.length - 5} alertas más.</li>`;
+                    }
+                    alertaHTML += '</ul></div>';
+                    alertaHTML += `<p class="text-sm font-bold mt-3">Total Capitalizado: ${formatoMoneda(totalCapitalizado)}</p></div>`;
+
+                    // Insertar la alerta antes de los resultados
+                    const resultadosDiv = document.getElementById('resultados');
+                    const existingAlert = resultadosDiv.querySelector('.alerta-capitalizacion-container');
+                    if (existingAlert) {
+                        existingAlert.remove();
+                    }
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alerta-capitalizacion-container';
+                    alertDiv.innerHTML = alertaHTML;
+                    resultadosDiv.insertBefore(alertDiv, resultadosDiv.firstChild);
+                }
 
                 // Update dynamic totals
                 document.getElementById('totalPagos').textContent = formatoMoneda(totalPagadoNomina);
@@ -1613,16 +1928,19 @@
                 const tablaBody = document.getElementById('tablaAmortizacion');
                 tablaBody.innerHTML = '';
                 globalSimulationData.forEach((row) => {
+                    const capitalizadoClass = row.capitalizado > 0 ? 'bg-red-100' : '';
                     const fila = `
-                        <tr>
+                        <tr class="${capitalizadoClass}">
                             <td class="px-4 py-3 text-sm text-gray-500">${row.mes}</td>
                             <td class="px-4 py-3 text-sm text-gray-800">${formatoMoneda(row.saldoInicial)}</td>
                             <td class="px-4 py-3 text-sm text-gray-500">${formatoMoneda(row.retencion)}</td>
                             <td class="px-4 py-3 text-sm text-gray-500">${formatoMoneda(row.aportacionPatronal)}</td>
                             <td class="px-4 py-3 text-sm"><input type="text" class="interactive-input" data-month="${row.mes}" value="${formatNumber(row.aportacionExtra)}"></td>
+                            <td class="px-4 py-3 text-sm text-green-600">${formatoMoneda(row.pagosVoluntarios || 0)}</td>
                             <td class="px-4 py-3 text-sm text-red-600">${formatoMoneda(row.interes)}</td>
                             <td class="px-4 py-3 text-sm text-orange-600">${formatoMoneda(row.fpp || 0)}</td>
-                            <td class="px-4 py-3 text-sm text-blue-600 font-bold">${formatoMoneda(row.amortizacion)}</td>
+                            <td class="px-4 py-3 text-sm text-red-700 font-bold">${row.capitalizado > 0 ? '⚠️ ' + formatoMoneda(row.capitalizado) : '-'}</td>
+                            <td class="px-4 py-3 text-sm text-blue-600 font-bold">${formatoMoneda(row.pagoACapital || row.amortizacion)}</td>
                             <td class="px-4 py-3 text-sm text-gray-900 font-bold">${formatoMoneda(row.saldoFinal)}</td>
                         </tr>
                     `;
@@ -1638,8 +1956,19 @@
                 const tasaAnual = parseFormattedNumber(document.getElementById('tasaInteres').value) / 100;
                 const aportacionPatronal = parseFormattedNumber(document.getElementById('aportacionPatronal').value);
                 const FPP = parseFormattedNumber(document.getElementById('totalFPP').value);
-                const initialParams = { montoCredito, tasaMensual: tasaAnual / 12, aportacionPatronal, FPP: FPP };
-                const { interesTotal: interesTotalOriginal } = runFullSimulation(0, {}, initialParams, 198);
+                const fechaInicio = document.getElementById('fechaInicio').value || new Date().toISOString().split('T')[0];
+                const ingresoMensual = parseFormattedNumber(document.getElementById('ingresoMensual').value) || 50000;
+                const salarioBimestral = (ingresoMensual * 0.05 * 2);
+                const initialParams = {
+                    montoCredito,
+                    tasaAnual: tasaAnual,
+                    tasaMensual: tasaAnual / 12,
+                    aportacionPatronal,
+                    FPP: FPP,
+                    salarioBimestral: salarioBimestral,
+                    fechaInicio: fechaInicio
+                };
+                const { interesTotal: interesTotalOriginal } = runFullSimulation(0, {}, initialParams, 198, []);
                 
                 const valorPropiedad = parseFormattedNumber(document.getElementById('valorPropiedad').value);
                 const recursosPropios = parseFormattedNumber(recursosPropiosInput.value);
